@@ -38,9 +38,11 @@ Use **three separate browser profiles or containers** on the same computer, all 
 2. Once the guest has joined, refresh the host and repeat for the second guest. Only one unused invitation can be open per room. It lasts 15 minutes. A replacement invalidates the previous one.
 3. Each guest must keep their own room ID, alias and key. Sign out through the profile menu. **Replace key** requires the current key, signs out the other sessions and shows the new key once. There is no lost-key recovery. The first member is the host, including in an existing local room from 2.1.1.
 
-Each member lists one item under Closet. Each then refreshes the Rail and rates the next member’s item, closing the loop. Refresh Circles and make a reservation from one profile. The other two profiles receive a refresh prompt when the room changes. Each member can confirm only their own side. Try cancelling after two confirmations. No ownership changes. Restore the withdrawn rating if needed, reserve again, confirm all three and reload Closet. Completed pieces become private until explicitly relisted.
+Each member lists one item under Closet. Each then refreshes the Rail and rates the next member’s item, closing the loop. Refresh Circles and make a reservation from one profile. The other two profiles receive a refresh prompt when the room changes. In **Circles**, the reservation button states the ten-minute limit. The active hold shows the deadline countdown, the two garments, and the names of members who have confirmed or are still deciding. While Circles is open, vote updates appear on the next membership check, normally within six seconds. Each member can confirm only their own side. Try cancelling after two confirmations. No ownership changes. Restore the withdrawn rating if needed, reserve again, confirm all three and reload Closet. Completed pieces become private until explicitly relisted.
 
 The previous one-file illustration demo is preserved via `npm run bundle` → offline.html. It is a separate legacy simulation with local storage and no server. Use **npm start** for the current optimizer, persistent rooms and transactions.
+
+![The same exchange reserved, partly confirmed, expired and completed on a fresh hold](docs/hold.webp)
 
 ### Inventory and coordinated reservations
 
@@ -53,6 +55,7 @@ In **Circles → My minimum**, choose a threshold from 1–5. Below-threshold ra
 - The browser attaches a session-specific view identifier to protect against stale tabs after another login. The server checks it before processing requests. The cookie authenticates the member. Browser tabs that support BroadcastChannel clear their view on logout. Closing a dialog removes its file input and key fields. Visible local member tabs check room revisions every six seconds and on visibility changes. A revoked session clears private views on the next successful check, including any open dialog. Ordinary room changes prompt a refresh without replacing a form.
 - Each expiry detected by a late vote is saved before the vote is rejected. Another request cannot revive the hold by reading an earlier clock. Cancelling in a shared room defaults to removing the incoming rating so the same exchange cannot immediately be reserved again. Other eligible offers can still match. In practice the rating is retained by default so the rehearsal can be repeated.
 - A stale listing revision or changed actor blocks a try-on request. The server checks the room snapshot at request start and rechecks the revision after the credit preflight. State may still change after processing begins.
+- If the shortest-first and joint methods tie, the room summary says so. For a room with just one qualifying triangle there is no optimizer gain. The comparison also distinguishes an improved minimum or higher total when coverage is tied.
 - A reverse scroll restores the previously selected garment. Controls hand off keyboard focus before becoming inert. The handoff sequence in Circles is interactive. Selecting a garment brings it forward and shows its route. The comparison now shows both scores beside their explanation on wide screens.
 
 ## What changed since the original build
@@ -102,6 +105,8 @@ npm run durability
 - [Optimizer and lifecycle tests](exchange.test.js) compare the solver against an independent permutation oracle in 120 deterministic small graphs and 1,289 forced choices. Also covers four-way exchanges, stale revisions, cancellation, repeated votes, member isolation, key recovery and expiry across two file-backed connections.
 - [HTTP tests](http.test.js) race eight concurrent reservations at the same revision. Exactly one succeeds, seven receive 409. Additional tests check cross-origin rejection, private file isolation, consent, throttling, rejected inputs, unavailable service and bounded polling. All provider fixtures are local.
 
+The release check completed **18 real ten-minute rounds** with 9,504 HTTP requests, including 6,264 revision probes. In the independent mobile journey, two votes expired with all three owners unchanged. A fresh unanimous hold transferred the three garments. See [the verification record](docs/engineering.md#real-deadline-verification).
+
 ### Comparison with a local decision rule
 
 Run `npm run benchmark`. [evaluation.js](evaluation.js) fixes seed 24680 and generates 180 synthetic rooms with 4–6 owners, 1–3 offers apiece, 60% independent rating probability, uniform integer ratings from 1–5 and personal minimums from 1–4. Direct-first greedily accepts short cycles first, then higher minimum and total scores. The independent oracle enumerates explicit garment assignments or abstention for each person, checks the resulting ownership permutations and enumerates conflicting loop pairs directly. It shares no contraction, masks or packing recursion with the optimizer.
@@ -128,6 +133,8 @@ python -m playwright install chromium
 python smoke.py
 python cadence.py
 ```
+
+For a separate ten-minute mobile deadline check, run `python hold_browser.py` against the same test server. It keeps two votes pending until real server expiry, verifies all three original owners, then confirms a new hold and verifies the three new owners. Set CAPTURE to an existing directory to save the decision, countdown, waiting, expiry and success screens. No credentials are captured.
 
 The script opens clean browser contexts. The final test run passed all 33 Node cases, three independent ownership checks and the browser consent and recovery scenarios. Axe reported no violations for its WCAG 2.0 and 2.1 A/AA rule tags on sixteen snapshots. Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
 

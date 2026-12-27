@@ -88,3 +88,36 @@ The earlier fade allowed two headlines to overlap while pausing the scroll. The 
 | 320 × 640 | 16.7 | 16.7–33.3 | 36 |
 
 These are requestAnimationFrame intervals on a shared cloud host with GPU acceleration disabled. Large frames sometimes stuttered. A diagnostic run hiding the outer fabric strip shortened desktop frame intervals but removed the material close-up. Testing alternative colour blends did not reliably preserve both appearance and speed. The full texture is retained. The private walkthrough uses real browser frames at controlled scroll positions for its opening sequence, followed by a recording of the local application and a simulation chart. Its playback cadence is editorial.
+
+## Real deadline verification
+
+On December 27, 2026, one uninterrupted run of `npm run durability -- --expiry-rounds 18` passed **18/18** rounds. The first post-restart check began at 2026-12-27T06:16:54.384Z and the last verified outcome was recorded at 2026-12-27T09:17:08.445Z. The run made **9,504 local HTTP requests**, including **6,264 revision checks**. The servers used their real ten-minute deadline. The test restarted both processes in every round against one database. No provider was configured.
+
+Each round involved 12 distinct test members and four three-person circles. Of 12 coordinated reservation requests with the same version, exactly one was accepted. The four independent outcomes in every round were a duplicate final vote with one transfer, a final vote racing a cancellation, a hold with two votes that expired and rejected a late third vote, and a separate cancellation. The vote-versus-cancellation race ended in 9 completions and 9 cancellations. This split is incidental. The invariant is one terminal state, the correct owner of every item and one terminal event per participant. Across all rounds, 27 circles completed, 27 were cancelled and 18 expired. These synthetic transactions are independent of the matching benchmark.
+
+| Round | Final vote vs cancel | Cumulative HTTP requests | Cumulative revision probes |
+|---:|---|---:|---:|
+| 1 | completed | 528 | 348 |
+| 2 | completed | 1056 | 696 |
+| 3 | cancelled | 1584 | 1044 |
+| 4 | cancelled | 2112 | 1392 |
+| 5 | completed | 2640 | 1740 |
+| 6 | cancelled | 3168 | 2088 |
+| 7 | completed | 3696 | 2436 |
+| 8 | completed | 4224 | 2784 |
+| 9 | completed | 4752 | 3132 |
+| 10 | cancelled | 5280 | 3480 |
+| 11 | cancelled | 5808 | 3828 |
+| 12 | completed | 6336 | 4176 |
+| 13 | cancelled | 6864 | 4524 |
+| 14 | completed | 7392 | 4872 |
+| 15 | cancelled | 7920 | 5220 |
+| 16 | completed | 8448 | 5568 |
+| 17 | cancelled | 8976 | 5916 |
+| 18 | cancelled | 9504 | 6264 |
+
+### Mobile evidence
+
+The separate [browser check](../hold_browser.py) used three isolated profiles and loopback HTTP. The 390 × 844 viewport used reduced motion. Two members voted. The first member saw the other vote without manually reloading. The hold elapsed after ten real minutes and every original owner still held their piece after reloading. The test reserved the triangle again, confirmed via the keyboard and checked all three new owners after reload. All five decision-state snapshots passed the selected axe rules. The reservation control, terms, live roster, countdown and confirmation actions precede the garment display. Live updates are polled while the tab is visible. A stale vote remains subject to the server’s membership, version and deadline checks.
+
+The unique triangle has one possible circle and both strategies match all three people. The result is a tie. In the practice room the joint plan instead matches six versus five with the shortest loops first. The comparison is based on the current room. The UI distinguishes additional coverage, an improved minimum at equal coverage, a higher total after the first two criteria tie, and an equal score.

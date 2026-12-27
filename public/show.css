@@ -2027,3 +2027,144 @@ cycle-textile canvas {
   background: #992537;
   mix-blend-mode: color;
 }
+
+/* Place the commitment, time and names before the garment study. */
+.terms,
+.hold-head,
+.signature,
+.receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+.terms h2,
+.receipt h2 {
+  margin: 7px 0;
+  font-size: clamp(34px, 3.6vw, 62px);
+}
+.terms p,
+.receipt p,
+.signature p {
+  margin: 6px 0;
+  display: block;
+  max-width: 65ch;
+}
+.terms .primary,
+.receipt button {
+  flex-shrink: 0;
+}
+.signature,
+.receipt {
+  border-block: 1px dashed var(--plum);
+  padding: 15px 18px;
+  background: #f4e5d3;
+}
+.receipt {
+  margin-bottom: 18px;
+}
+.hold-head h1 {
+  margin: 10px 0 20px;
+}
+.hold-head > div {
+  text-align: right;
+}
+#clock {
+  font:
+    normal clamp(40px, 5vw, 68px)/1 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  color: var(--rust);
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.signature .votes {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+.signature .decide {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.signature .decide p {
+  margin: 0;
+  font-weight: bold;
+}
+.signature small,
+.receipt small {
+  color: var(--plum);
+}
+.chalk strong {
+  font: 700 12px monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  .terms,
+  .signature,
+  .receipt {
+    display: block;
+  }
+  .hold-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .hold-head h1,
+  .plan h1 {
+    font-size: clamp(35px, 10.5vw, 48px);
+    margin: 4px 0;
+  }
+  .signature,
+  .receipt {
+    padding: 12px;
+  }
+  .terms p,
+  .signature p,
+  .receipt p {
+    font-size: 15px;
+    line-height: 1.4;
+    margin: 6px 0;
+  }
+  .signature .decide {
+    margin-top: 10px;
+    justify-content: flex-start;
+  }
+  .terms .primary {
+    width: 100%;
+    margin: 7px 0 4px;
+    min-height: 46px;
+    padding: 10px 12px;
+  }
+  .signature .decide button {
+    padding: 9px 11px;
+  }
+  .spread.plan {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .plan button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .chalk {
+    padding: 8px 0;
+  }
+  .chalk p {
+    font-size: 21px;
+    line-height: 1.16;
+  }
+  .proposal {
+    padding-top: 12px;
+  }
+  .explain {
+    padding: 12px 0;
+  }
+  .terms h2 {
+    margin: 6px 0;
+    font-size: 31px;
+  }
+}

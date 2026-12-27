@@ -765,23 +765,69 @@ function route(xs, yes = []) {
     })
     .join("")}</ol>`;
 }
+function baseline() {
+  const g = S.greedy;
+  if (!S.count) return "Neither method found a complete circle yet.";
+  if (S.count > g.count) {
+    const gap = S.count - g.count;
+    return `<em>${S.count} people</em> can swap. Shortest loops first would match ${g.count}. <strong>+${gap} place${gap === 1 ? "" : "s"}</strong>`;
+  }
+  const same = `Both methods match <em>${S.count} people.</em>`;
+  if (S.floor > g.floor)
+    return (
+      same +
+      ` The joint plan raises the lowest rating from ${g.floor} to ${S.floor}/5.`
+    );
+  if (S.points > g.points)
+    return (
+      same +
+      ` Same minimum, ${S.points - g.points} more rating points together.`
+    );
+  return (
+    same +
+    (S.examined === 1
+      ? " Only one circle qualifies."
+      : " Same minimum and total score.")
+  );
+}
+function outcome(r) {
+  if (!r || r.status === "held") return "";
+  const index = r.people.indexOf(S.who);
+  const give = r.items[index],
+    receive = r.items[(index + 1) % r.items.length];
+  const done = r.status === "completed";
+  return `<aside class="receipt" aria-label="Last exchange">
+    <div><small>Last circle · ${r.yes.length} of ${r.people.length} confirmed</small>
+    <h2>${done ? "Swap complete." : r.status === "expired" ? "Hold expired." : "Hold cancelled."}</h2>
+    <p>${done ? `You received <b>${esc(receive.name)}</b> and gave <b>${esc(give.name)}</b>.` : `You kept <b>${esc(give.name)}</b>. No ownership changed.`}</p></div>
+    ${done ? P("Closet", "Open closet →") : B("History", "Review receipt →")}</aside>`;
+}
 function circles() {
   const r = current();
   if (r) {
-    const next = r.people.find((x) => !r.yes.includes(x));
-    return `<h1>On <i>hold.</i></h1><p>${r.yes.length} of ${r.people.length} confirmed · <span id="clock"></span> left</p>
- ${handoff(r.items, r.yes)}
- <p>Confirm as <b>${esc(S.who)}</b> only when you agree to transfer your piece. The last confirmation changes every owner together.</p>
- ${!r.yes.includes(S.who) ? P("confirm", "Confirm as " + esc(S.who), r.id) : S.demo ? P("switch", "Switch to " + esc(next) + " →", next) : "<p>Waiting for others. Refresh to check progress.</p>"}
- ${B("cancel", "Cancel hold", r.id)}`;
+    const awaiting = r.people.filter((x) => !r.yes.includes(x));
+    const next = awaiting[0],
+      index = r.people.indexOf(S.who);
+    const give = r.items[index],
+      receive = r.items[(index + 1) % r.items.length];
+    return `<div class="hold-head"><h1>On <i>hold.</i></h1><div><span role="timer" id="clock"></span><small>time left</small></div></div>
+    <div class="signature">
+    <div><small>${r.yes.length} of ${r.people.length} confirmed</small>
+    <p class="votes"><b>Confirmed</b> · ${r.yes.map(esc).join(", ") || "Nobody yet"}<br><b>Waiting</b> · ${awaiting.map(esc).join(", ")}</p>
+    <p>Give <b>${esc(give.name)}</b> to ${esc(r.people[(index + r.people.length - 1) % r.people.length])}. Receive <b>${esc(receive.name)}</b> from ${esc(receive.owner)}.</p>
+    <p>Everyone keeps their piece until the last vote transfers all ${r.people.length} together.</p></div>
+    <div class="decide">
+    ${!r.yes.includes(S.who) ? P("confirm", "Confirm as " + esc(S.who), r.id) : S.demo ? P("switch", "Switch to " + esc(next) + " →", next) : "<p>Waiting for others. Updates appear here.</p>"}
+    ${B("cancel", "Cancel hold", r.id)}</div></div>
+    ${handoff(r.items, r.yes)}`;
   }
   const choices = S.choices;
-  return `<div class="spread plan"><h1>Find your <i>circle.</i></h1>${B("policy", "My minimum · " + S.minimum + "/5 →")}</div>
- <div class="chalk"><p><em>${S.count} people</em> can swap together. Direct-first matching serves ${S.greedy.count}.</p><small>${S.active} offer${S.active === 1 ? "" : "s"} &nbsp; / &nbsp; ${S.examined} eligible loop${S.examined === 1 ? "" : "s"}</small></div>
+  return `${outcome(S.swaps[0])}<div class="spread plan"><h1>Find your <i>circle.</i></h1>${B("policy", "My minimum · " + S.minimum + "/5 →")}</div>
+ <div class="chalk"><p>${baseline()}</p><small>${S.active} offer${S.active === 1 ? "" : "s"} &nbsp; / &nbsp; ${S.examined} eligible loop${S.examined === 1 ? "" : "s"}</small></div>
  <details class="explain"><summary>Compare the room plan · ${S.groupSizes.length} circle${S.groupSizes.length === 1 ? "" : "s"}</summary>
  <p>${S.conflicts} conflicting pair${S.conflicts === 1 ? "" : "s"} of loops. Two loops that share someone cannot both happen. No one trades twice. If you like several pieces from one person we use your highest eligible rating, breaking ties by the oldest item.</p>
  <table><thead><tr><th>Method</th><th>People</th><th>Lowest</th><th>Points</th></tr></thead><tbody><tr><th>Direct first</th><td>${S.greedy.count}</td><td>${S.greedy.floor}/5</td><td>${S.greedy.points}</td></tr><tr><th>Joint plan</th><td>${S.count}</td><td>${S.floor}/5</td><td>${S.points}</td></tr></tbody></table>
- <p>The direct-first approach takes short loops first, breaking ties by lowest rating, then total points. The joint plan maximizes the number of people, then the lowest rating, then the sum across everyone. Choosing another loop changes the best remaining plan.</p>
+ <p>Direct first picks shorter loops before longer ones, even if that blocks other swaps. Ties favour a higher minimum rating, then a higher total. The joint plan maximizes the number of people, then the lowest rating, then the sum across everyone. Choosing another loop changes the best remaining plan.</p>
  <p>${S.groupSizes.length ? "Compatible circle sizes · " + S.groupSizes.join(" + ") + ". " : ""}A normal reservation holds one circle. Group holds require everyone selected to opt in.</p>${S.canBatch ? P("batch", "Reserve the joint plan →") : ""}</details>
  ${choices.length ? '<div id="choices"></div>' : "<p>" + (offer() ? "No closed path to your piece yet. Rate another piece, or switch your offer." : "Choose an active offer to close a loop.") + "</p>" + P(offer() ? "Rail" : "closet", offer() ? "Explore the rail" : "Choose an offer")}`;
 }
@@ -805,9 +851,10 @@ function more() {
     target.insertAdjacentHTML(
       "beforeend",
       `<section class="proposal"><small>${c.recommended ? "RECOMMENDED" : "OPTION " + (i + 1)} &nbsp; / &nbsp; ${c.ids.length} PEOPLE</small>
-   <h2>Receive ${esc(xs[1].name)}</h2>${handoff(xs)}
+   <div class="terms"><div><h2>Receive ${esc(xs[1].name)}</h2><p>Give <b>${esc(xs[0].name)}</b> to ${esc(xs.at(-1).owner)}. All ${c.ids.length} must confirm.</p></div>
+    ${P("reserve", "Reserve for 10 minutes →", i)}</div>${handoff(xs)}
    <p>${trade}. Excludes ${c.blocked} overlapping loop${c.blocked === 1 ? "" : "s"}. Room outcome · ${c.count} people, ${c.floor}/5 floor, ${c.points} total points.</p>
-   ${P("reserve", "Reserve for 10 minutes →", i)}</section>`,
+   </section>`,
     );
   }
   if (start + 6 < S.choices.length)
@@ -821,7 +868,7 @@ function history() {
         (r) => r.items[(r.people.indexOf(S.who) + 1) % r.items.length].id,
       ),
     ).size;
-  return `<h1>After <i>the swap.</i></h1><p>${count} recorded transfer${count === 1 ? "" : "s"} to you across ${distinct} distinct piece${distinct === 1 ? "" : "s"}. Each completed circle counts once. Physical handoffs and purchase decisions are unverified.</p>
+  return `${S.swaps[0]?.status === "completed" ? outcome(S.swaps[0]) : ""}<h1>After <i>the swap.</i></h1><p>${count} recorded transfer${count === 1 ? "" : "s"} to you across ${distinct} distinct piece${distinct === 1 ? "" : "s"}. Each completed circle counts once. Physical handoffs and purchase decisions are unverified.</p>
  ${S.demo ? "" : B("events", "Private activity →")}
  <div class="impact"><label>What share might replace a new purchase? <output id="share">50%</output><input id="rate" data-max="${distinct}" type="range" min="0" max="100" value="50" step="5"></label><h2 id="estimate" aria-live="polite">${distinct * 0.5} possible purchases displaced</h2><p>Range 0–${distinct}. Scenario = distinct pieces × assumed replacement share. Repeat receipts count once. No carbon, water or waste savings are claimed.</p></div>
  ${S.swaps.map((r) => `<details ${r === S.swaps[0] ? "open" : ""}><summary>${esc(r.status)} · ${r.people.length} people · ${new Date(r.closed || r.until - 600000).toLocaleString()}</summary><small>Receipt &nbsp; ${r.id.slice(0, 10)}${r.joint ? " &nbsp; / &nbsp; Coordinated" : ""}</small>${route(r.items, r.yes)}</details>`).join("") || B("Rail", "Browse the rail →")}`;
@@ -835,8 +882,14 @@ function tick() {
   );
   t.textContent =
     Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+  if (!secs) {
+    for (const button of document.querySelectorAll(".decide button"))
+      button.disabled = true;
+    t.nextElementSibling.textContent = "checking…";
+  }
   if (!secs && !pending && Date.now() > (tick.retry || 0)) {
     tick.retry = Date.now() + 5000;
+    if (D.open && $("#withdraw")) D.close();
     send();
   }
 }
@@ -1045,6 +1098,36 @@ async function checkMembership() {
     if (!latest.version) return accept({});
     if (D.open) return;
     if (latest.version !== S.version) {
+      // During a hold the server decides the outcome. Refresh its votes even
+      // while the member is waiting, without replacing a form or changing holds.
+      if (tab === "Circles" && current()) {
+        const active = document.activeElement;
+        const prior = current().id,
+          actor = S.who;
+        const updated = await request();
+        if (rev !== renderId || pending || D.open || tab !== "Circles") return;
+        if (!updated.who) return accept({});
+        if (updated.who !== actor) return;
+        const same = updated.swaps.some(
+          (r) => r.id === prior && r.status === "held",
+        );
+        const other = updated.swaps.some(
+          (r) => r.id !== prior && r.status === "held",
+        );
+        if (!other) {
+          const step = active?.dataset.step,
+            action = active?.dataset.a;
+          accept(updated);
+          if (same && step !== undefined) {
+            const target = $('[data-step="' + step + '"]');
+            target?.click();
+            target?.focus({ preventScroll: true });
+          } else if (same && ["confirm", "cancel"].includes(action))
+            $('[data-a="' + action + '"]')?.focus({ preventScroll: true });
+          if (!same) say("Circle closed. Check the ownership receipt.");
+          return;
+        }
+      }
       const refresh = $("[data-a=sync]");
       if (refresh && !refresh.classList.contains("changed")) {
         refresh.classList.add("changed");
