@@ -1,0 +1,105 @@
+CycleFashion   /   Pass it on
+
+Captioned product tour. Practice profiles and sample garments are fictional. The final server example uses six separate browser profiles on one computer.
+
+00:00    01    /    THE PROBLEM
+You want Maya’s jacket. She has no use for your hoodie.
+
+00:04    01    /    THE PROBLEM
+A direct swap would end here. Look at what Maya wants.
+
+00:08    01    /    THE PROBLEM
+Leo has the striped knit she picked out.
+
+00:12    01    /    THE PROBLEM
+And the hoodie sitting in your closet is his first choice.
+
+00:16    01    /    THE PROBLEM
+Three people, one circle. Each person gives one piece and gets one back.
+
+00:21    02    /    FIND A PIECE
+Start the practice swap. A 100 cm jacket you already own is 10 cm smaller around than Maya’s.
+
+00:27    02    /    FIND A PIECE
+The style study is a local illustration. Clothsy generation still needs live verification. No photo is sent.
+
+00:33    02    /    FIND A PIECE
+On the rail, each piece belongs to someone in the practice room.
+
+00:37    02    /    FIND A PIECE
+Narrow the rail to size M. Three pieces qualify.
+
+00:41    02    /    FIND A PIECE
+Search for Harbour to return to Maya’s jacket.
+
+00:44    02    /    FIND A PIECE
+Rate it 5 out of 5. Only pieces meeting your minimum enter the matching graph.
+
+00:49    03    /    FOLLOW THE TRADE
+Two routes could bring you the jacket. The app works out what each would leave for everyone else.
+
+00:54    03    /    FOLLOW THE TRADE
+Maya gives you the denim.
+
+00:57    03    /    FOLLOW THE TRADE
+Your hoodie goes to Leo.
+
+01:00    03    /    FOLLOW THE TRADE
+Leo passes the knit to Maya. Nobody trades twice.
+
+01:03    03    /    FOLLOW THE TRADE
+Choosing Nia instead would lower the room’s weakest rating from 3 to 2 out of 5.
+
+01:08    03    /    FOLLOW THE TRADE
+The shortest swaps reach five people. The joint plan reaches six, with a lower minimum. Each member can set a limit.
+
+01:15    03    /    FOLLOW THE TRADE
+Across 180 simulated rooms, the joint plan matched 780 places versus 585. That 33.3% gain depends on the sample.
+
+01:21    04    /    MAKE A DECISION
+Review both pieces before holding six places. Each triangle votes independently within ten minutes.
+
+01:27    04    /    MAKE A DECISION
+Your ten-minute hold begins. Each owner keeps their piece until everyone in the circle agrees.
+
+01:32    04    /    MAKE A DECISION
+You confirm. Switch practice profiles to see the decision from Maya’s side.
+
+01:36    04    /    MAKE A DECISION
+Maya confirms. Leo can still cancel the circle.
+
+01:40    04    /    MAKE A DECISION
+Leo’s final vote transfers all three pieces together. His receipt records exactly what changed.
+
+01:45    04    /    MAKE A DECISION
+Move the estimate to zero. Actual purchases avoided are unknown.
+
+01:49    04    /    MAKE A DECISION
+Leo now owns the plum hoodie.
+
+01:52    04    /    MAKE A DECISION
+Your closet holds the Harbour jacket. You choose when to offer it again.
+
+01:56    05    /    YOUR OWN TABLE
+Choose New table to start with empty closets for two to twelve fictional members.
+
+02:00    05    /    YOUR OWN TABLE
+Choose a silhouette and colour. Add measurements and describe repairs.
+
+02:04    05    /    YOUR OWN TABLE
+A custom varsity jacket is now on offer. Its fabric comes from an original template.
+
+02:08    05    /    YOUR OWN TABLE
+The Pages edition stays in this tab. Pass the device to the next person or switch profiles yourself.
+
+02:13    06    /    SERVER TEST
+Here’s a separate run on the local Node and SQLite server. Six isolated browser profiles offered seven garments.
+
+02:19    06    /    SERVER TEST
+Ada holds a four-way exchange and a pair together. Each circle can finish independently.
+
+02:24    06    /    SERVER TEST
+The pair cancelled. Cia’s last vote transferred the other four pieces. All six closets were checked after reload.
+
+02:31    CYCLEFASHION    /    TRY IT
+Open the three-way swap on GitHub Pages. For separate logins and shared records, use the server setup on GitHub.

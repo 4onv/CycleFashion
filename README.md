@@ -4,7 +4,13 @@
 
 You want Maya’s jacket. She wants Leo’s knit. Leo wants your hoodie. CycleFashion finds the three-way trade and holds all three pieces until everyone confirms.
 
-**HackTheFashion Global ’26 · Fashion for Everyone** · Local, persistent software for a small campus exchange. Live Clothsy generation and public judge access remain unverified. [Rules](https://hackthefashion-global-26.devpost.com/rules) · [Service updates](https://hackthefashion-global-26.devpost.com/updates)
+[**Open CycleFashion on GitHub Pages**](https://4onv.github.io/CycleFashion/) · [Watch the 2:36 walkthrough](https://4onv.github.io/CycleFashion/docs/walkthrough.mp4) · [Read the transcript](docs/walkthrough.txt)
+
+Use **Try a three-way swap** to begin with an existing closet. The top-right walkthrough shows the decisions in order. **New table** starts an empty rehearsal for 2–12 profiles. Add a piece in Closet, switch to a different fictional member via the profile menu and rate garments on the Rail. The site runs the shared exchange rules, matching and ten-minute holds in your browser. No account or install is needed.
+
+The public rehearsal is limited to one tab. Everyone using the tab can switch profiles. Use sample data only. With session storage enabled, reloading keeps the table. Leaving the session clears it. The Pages host cannot run the Node and SQLite service. Use the setup below for authenticated invitations, separate member sessions and durable storage.
+
+**HackTheFashion Global ’26 · Fashion for Everyone** · Local, persistent software for a small campus exchange. Live Clothsy generation and full-service judging access remain unverified. [Rules](https://hackthefashion-global-26.devpost.com/rules) · [Service updates](https://hackthefashion-global-26.devpost.com/updates)
 
 [Read the project abstract, judging guide and Clothsy readiness checklist](docs/judging.md)
 
@@ -134,6 +140,7 @@ For the optional browser suite, start the server without a provider key in one t
 python -m pip install playwright
 python -m playwright install chromium
 python smoke.py
+PAGES_URL=https://4onv.github.io/CycleFashion/ python pages_browser.py
 python handoff_browser.py
 python cadence.py
 ```
@@ -152,7 +159,7 @@ Chromium at 1440 × 900 and 390 × 900 covers search, filters, measurement compa
 
 The [Aplomb project description](https://dribbble.com/shots/27725641-Aplomb-Editorial-Fashion-Ecommerce-Website-Animation) informed the persistent product index and preview. [Exoform](https://dribbble.com/shots/27442966-Exoform-Website-3D-scrolling-animation) informed the connection between scroll position, depth and narrative progression. No reference assets or code were used. The old three-across layout left the garments small on phones. The new sequence starts with an off-axis denim portrait, pushes into a close crop, passes through two individual knits and closes on a layered exchange. Fabric details in the outer margin move at a different speed. The same garment ticket, material colours and cropped silhouettes appear in the live inventory and interactive handoff. A native sticky section uses scroll position without capturing the wheel or touch. Practice and room creation remain immediately reachable. Reduced motion and short screens display all five poses as stills selected with the chapter controls. Only the current chapter is exposed to assistive technology. The visual study uses original assets and interpretation of the requested product-driven pacing. The referenced mojito clip was unavailable.
 
-Kun selected the project name and supplied the CycleFashion logo. OpenAI Codex assisted with architecture, code, tests, fixture data, procedural illustrations, art direction and documentation. OpenAI image generation produced the original synthetic garment studies. They depict fictional examples. The logo remains outside the MIT code licence. The screenshots in docs show the current local software. Root-level rack.png and mobile.png preserve the earlier prototype.
+Kun selected the project name and supplied the CycleFashion logo. OpenAI Codex assisted with architecture, code, tests, fixture data, procedural illustrations, art direction and documentation. OpenAI image generation produced the original synthetic garment studies. They depict fictional examples. The logo remains outside the MIT code licence. The screenshots show local server and browser rehearsals. The silent, captioned walkthrough combines real app frames with timed holds, followed by a separate authenticated six-profile test. Playback cadence is editorial. Root-level rack.png and mobile.png preserve the earlier prototype.
 
 **Remaining competition work**
 

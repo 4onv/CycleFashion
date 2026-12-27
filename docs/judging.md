@@ -2,7 +2,7 @@
 
 **Fashion for Everyone**  /  HackTheFashion Global ’26
 
-**Local judging rehearsal**  /  Clothsy generation awaits live validation
+[Open the practice table](https://4onv.github.io/CycleFashion/) · [Watch the 2:36 walkthrough](https://4onv.github.io/CycleFashion/docs/walkthrough.mp4)  /  Clothsy generation awaits live validation
 
 ## Project abstract
 
@@ -16,7 +16,7 @@ The application uses browser JavaScript, CSS, Node.js and SQLite. Its server-sid
 
 ## What a judge can reproduce now
 
-1. Use Node 24+ and run `npm start` at the [repository root](https://github.com/4onv/CycleFashion). Open http://127.0.0.1:4178 and choose **Try a three-way swap**.
+1. Open the [browser practice table](https://4onv.github.io/CycleFashion/) for steps 1–3. To run all six steps, use Node 24+ and run `npm start` at the [repository root](https://github.com/4onv/CycleFashion). Open http://127.0.0.1:4178 and choose **Try a three-way swap**.
 2. Enter 100 cm for a reference jacket. Inspect the illustration, then rate Harbour 5/5. The Leo route protects a 3/5 floor. The alternative through Nia drops it to 2/5.
 3. Compare the room plan. Direct-first serves five at a 4/5 minimum. The joint plan serves six at 3/5. Coverage takes priority within each member’s minimum. Open the group ticket. Point out that you give the plum hoodie to Leo and receive the Harbour jacket from Maya. Reserve both circles, confirm as You, Maya and Leo in practice and inspect the new closets. The second circle stays independent.
 4. Run `npm test` and `npm run benchmark`. The seeded comparison uses 4–6 owners, 1–3 offers each, 60% independent rating probability for other owners’ items, integer ratings 1–5 and personal floors 1–4. Seed 24680 fixes the sample. Greedy takes the shortest loops first, then higher minimum and sum. The relative change is (780 − 585) / 585. This is a comparison to one baseline on simulated preferences.
@@ -44,7 +44,7 @@ The application uses browser JavaScript, CSS, Node.js and SQLite. Its server-sid
 - [ ] Confirm an existing authorized key, remaining credits, validity period and actual service availability. Hackathon credit applications are closed. Registration does not supply credits. The disruption notice does not waive integration.
 - [ ] With separate authorization for credit use, test one generation using a rights-cleared, non-private consenting adult demo image stripped of metadata and a synthetic garment. Verify the rendered garment, visible AI label, result access, failure recovery, credit change and end-to-end latency. Test visible details such as the collar and seams. Report distortions. Keep keys, photos and result URLs out of logs and public source.
 - [ ] Verify free working access throughout January 22–29, 2027 via an appropriate build or link. The current loopback server is local. Keep credentials server-side and establish spending and abuse controls before considering a hosted service.
-- [ ] Replace the offline preview portion with a verified live demonstration, keep the full English video between one and three minutes and make it publicly accessible on YouTube or Vimeo. The private rehearsal is a review asset.
+- [ ] Replace the offline preview portion with a verified live demonstration, keep the full English video between one and three minutes and make it publicly accessible on YouTube or Vimeo. The public GitHub Pages walkthrough documents the offline rehearsal and separate local server test.
 - [ ] Confirm student eligibility, age of majority, location requirements, registration and the team representative. Include repository, licence, setup, enhancements during the submission period, project description, screenshots, demo and testing instructions. Verify rights and attribution before any submission.
 
 ## Official requirements

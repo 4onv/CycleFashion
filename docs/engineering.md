@@ -163,3 +163,21 @@ The final headless Chromium probe decoded all three opening assets and sampled 9
 | 390 × 844 | 845 | 16.7 / 66.7 | 65 |
 | 768 × 1024 | 1449 | 33.4 / 100.0 | 79 |
 | 320 × 640 | 444 | 16.7 / 33.3 | 58 |
+
+## GitHub Pages edition
+
+The project site uses the repository root on main with `.nojekyll`. [index.html](../index.html) loads the same showroom module as the loopback server under the repository subpath. [core.js](../core.js) holds shared validation, inventory, preferences, atomic plan selection, votes, transfer and projection logic. The server keeps its own authentication, write transactions, expiry persistence and private activity logs in [exchange.js](../exchange.js). [browser-room.js](../public/browser-room.js) applies a change to a copy of a fictional room, then retains successful operations in session storage, falling back to memory when storage fails. The client clock drives expiry. It keeps at most 122 closed receipts plus all current holds. The static page disables outbound API connections and exposes no upload or login. Its per-tab state is mutable by the visitor. Treat it as a rehearsal with no identity assurances. The linked film clearly separates browser activity and local server captures.
+
+### Scroll profiling
+
+At 1440 × 900 in headless Chromium with GPU acceleration disabled, a DevTools timeline on the earlier build showed heavy raster work, particularly on the moving magnified textile background. Temporarily hiding that strip sped up scrolling but removed the close-up. The revised code decodes the two existing garment assets, draws each tinted background study once at a bounded resolution (at most 640 × 1000 pixels per canvas), then slides a single plane. Study changes follow the chapter headline. The cutouts retain their original perspective, rotations, scale and transitions. The orbit stays fixed and the weave repeats in a small tile. Geometry is measured at layout changes and reused while scrolling. The existing CSS is the fallback if canvas preparation fails.
+
+The paired test used the same Chromium process, viewport, app server and 90 equally spaced scroll positions per fresh context. The baseline used the published studio.js and show.css from 56620fb. Each pair alternated order. Values are requestAnimationFrame intervals in milliseconds.
+
+| Trial | Original median / p95 | Revised median / p95 |
+|---|---|---|
+| 1 | 66.7 / 200.0 | 33.4 / 133.4 |
+| 2 | 66.7 / 200.0 | 50.0 / 100.0 |
+| 3 | 66.6 / 150.1 | 50.0 / 166.6 |
+
+Median elapsed time per 90 callbacks fell from 8.10 s to 5.15 s. The third trial's p95 was worse. Frame pacing varies with cloud load. Separate diagnostic traces including navigation recorded approximately 9.18 and 5.54 seconds of aggregate raster task time across threads. Trace timings overlap and cannot be read as elapsed times. These measurements do not establish real phone or GPU performance. Run `python cadence.py` with the local server running for fresh viewport and hit-test results.

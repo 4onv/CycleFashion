@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-rehearsal>
+  <head>
+    <base href="./public/" />
+    <meta
+      name="description"
+      content="Swap a hoodie for a denim jacket through a three-person exchange. Try CycleFashion’s optimizer, wardrobe and timed group holds in one tab."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'self'"
+    />
+    <link rel="icon" href="CycleFashion.png" />
+    <link rel="stylesheet" href="pages.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preload" href="jacket.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="rack.webp" as="image" />
+    <title>CycleFashion — The exchange</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="show.css" />
+  </head>
+  <body>
+    <a class="skip" href="../#main">Skip to content</a>
+    <header>
+      <div class="wrap">
+        <button id="logo">
+          <img src="CycleFashion.png" alt="CycleFashion home" />
+        </button>
+        <nav aria-label="Exchange"></nav>
+        <div id="profile"></div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><p>Opening the exchange…</p></main>
+    <footer class="wrap">
+      CycleFashion &nbsp; / &nbsp; Waterloo
+      <button id="help">How it works</button
+      ><button id="room">Shared rooms</button
+      ><button data-a="film">Walkthrough</button
+      ><a href="https://github.com/4onv/CycleFashion">GitHub ↗</a>
+    </footer>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close">×</button>
+      <div id="panel"></div>
+      <div role="alert" id="issue"></div>
+    </dialog>
+    <div id="message" role="status"></div>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>

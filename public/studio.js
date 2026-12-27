@@ -1,5 +1,7 @@
 import { textile } from "./textile.js";
 import { art } from "./art.js";
+const pages = document.documentElement.hasAttribute("data-rehearsal");
+const play = pages ? (await import("./browser-room.js")).localRoom : null;
 const $ = (s) => document.querySelector(s),
   D = $("dialog"),
   main = $("main");
@@ -59,7 +61,7 @@ function go(t) {
 // Another tab may replace the shared session with an identical alias and revision.
 const binding = () => (S.viewTag ? { "X-Cycle-View": S.viewTag } : {});
 const sessions =
-  typeof BroadcastChannel === "function"
+  !pages && typeof BroadcastChannel === "function"
     ? new BroadcastChannel("cycle-logout")
     : null;
 if (sessions)
@@ -73,6 +75,7 @@ D.addEventListener("close", () => {
   }
 });
 async function request(body, path = "/api/room") {
+  if (pages) return play({ version: S.version, as: S.who, ...body });
   const response = await fetch(
     path,
     body
@@ -118,7 +121,11 @@ async function send(body, next) {
       sessions?.postMessage(previous);
     D.close();
     accept(s);
-    if (!s.who) return;
+    if (!s.who) {
+      scrollTo(0, 0);
+      choreograph();
+      return;
+    }
     if (next) next();
     if (s.invitation) invitePanel(s.invitation);
     if (s.recovery)
@@ -143,7 +150,30 @@ async function send(body, next) {
     pending = false;
   }
 }
+function film() {
+  show(
+    "Pass it on.",
+    `<video controls playsinline preload="metadata" aria-label="Captioned CycleFashion walkthrough" poster="../docs/showroom.webp" src="../docs/walkthrough.mp4"></video>
+ <p>Follow a three-way swap from the first rating through the final vote. The film includes the browser rehearsal and a separate run of the local server. No live Clothsy generation.</p>
+ <a href="../docs/walkthrough.mp4">Open video</a> · <a href="../docs/walkthrough.txt">Read transcript</a>`,
+  );
+}
+function aboutServer() {
+  show(
+    "Run a shared room",
+    `<p>GitHub Pages runs a practice table in this tab. Anyone using it can switch fictional profiles. Use sample data only.</p><p>For private invitations, separate member logins and durable SQLite records, download the project and run <code>npm start</code> with Node 24 or later. Open <code>http://127.0.0.1:4178</code> in separate browser profiles.</p><p><a href="https://github.com/4onv/CycleFashion#start-in-under-a-minute" target="_blank" rel="noopener">Source and setup instructions ↗</a></p>${P("create", "Make a practice table")}`,
+  );
+}
 function access(mode) {
+  if (pages)
+    return mode === "create"
+      ? show(
+          "Set the table",
+          `<p>Start with empty closets. Use the profile menu to pass this device between fictional members. No sign-in or photos. Use sample listings only.</p>
+ <form data-form="table"><label>People<select name="seats">${Array.from({ length: 11 }, (_, i) => `<option ${i === 1 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label>
+ <button class="primary">Open my closet →</button></form>`,
+        )
+      : aboutServer();
   const join = mode !== "create",
     resume = mode === "resume";
   show(
@@ -156,6 +186,7 @@ function access(mode) {
   );
 }
 function room() {
+  if (pages && !S.who) return aboutServer();
   if (!S.who)
     return show(
       "Room access",
@@ -175,7 +206,7 @@ function room() {
   show(
     "Practice studio",
     `<p>Practice profiles are fictional. Leaving starts fresh next time.</p>${S.people.map((x) => B("switch", esc(x), x, x === S.who ? "active" : "")).join("")}
- <p>Other members see active offers, not your ratings. Aggregate scores may reveal preferences. The server keeps exchanges in local SQLite storage. Sessions expire after seven days.</p>${B("leave", "Leave session")}`,
+ <p>${pages ? "Practice only. Anyone with this tab can switch profiles. The table retains up to 122 closed receipts. Leaving clears it." : "Other members see active offers, not your ratings. Aggregate scores may reveal preferences. The server keeps exchanges in local SQLite storage. Sessions expire after seven days."}</p>${B("leave", "Leave session")}`,
   );
 }
 function invitationControls() {
@@ -292,7 +323,7 @@ function hero() {
   </div>
   <div class="label" aria-live="polite"><small>LOOK &nbsp; 0${slide + 1} / 05</small><b>${name}</b></div>
   <div class="controls"><button aria-label="Previous garment" data-a="prev">←</button><button aria-label="Next garment" data-a="next">→</button></div>
-  <div class="cta">${P("practice", "Try a three-way swap →")}${B("create", "Create room")}</div>
+  <div class="cta">${P("practice", "Try a three-way swap →")}${B("create", pages ? "New table" : "Create room")}</div>
   <div class="runway-index" role="group" aria-label="Swap story">
     ${["Start", "Denim", "Stripes", "Fleece", "Circle"].map((label, i) => `<button type="button" data-a="chapter" data-id="${i}" aria-controls="chapters" aria-label="${label}, chapter ${i + 1} of 5">${label}</button>`).join("")}
     <b aria-hidden="true"><i></i></b>
@@ -305,7 +336,9 @@ function draw() {
   $("nav").innerHTML = (
     S.who
       ? ["Rail", "Closet", "Circles", "History"]
-      : ["How it works", "Join room"]
+      : pages
+        ? ["How it works", "Shared rooms"]
+        : ["How it works", "Join room"]
   )
     .map((t) =>
       B(
@@ -319,15 +352,17 @@ function draw() {
     .join("");
   $("#profile").innerHTML = S.who
     ? B("room", (S.demo ? "Practice · " : "") + esc(S.who) + " ◉")
-    : B("resume", "Member login →");
+    : pages
+      ? B("film", "▶ Walkthrough")
+      : B("resume", "Member login →");
   if (!S.who) {
     main.innerHTML =
       hero() +
       `<section class="wrap colophon"><small>THE EXCHANGE &nbsp; / &nbsp; FIELD GUIDE</small><h2>From your <i>closet.</i></h2>
  <ol><li><b>01 / Offer</b><p>Describe a piece, choose a silhouette and add its measurements. Keep your photos private.</p></li><li><b>02 / Choose</b><p>Rate only pieces you would accept. See how each possible exchange affects the entire room.</p></li><li><b>03 / Confirm</b><p>Reserve a circle for ten minutes. Every owner must agree before any item changes hands.</p></li></ol>
- ${P("practice", "Try a three-way swap →")} ${B("join", "Join with an invitation")}<p>AI garment studies · Fictional practice profiles · No purchases.</p></section>`;
+ ${P("practice", "Try a three-way swap →")} ${pages ? B("film", "Watch the walkthrough") : B("join", "Join with an invitation")}<p>AI garment studies · Fictional practice profiles · No purchases.</p></section>`;
   } else {
-    main.innerHTML = `<div class="wrap inner"><div class="strap"><small>${S.demo ? "PRACTICE ROOM · FICTIONAL PROFILES" : "LOCAL ROOM · " + S.people.length + " MEMBERS"}</small>${S.host && S.people.length < 12 ? B("room", "Invite guest →") : ""}${B("sync", "Refresh ↻")}</div>
+    main.innerHTML = `<div class="wrap inner"><div class="strap"><small>${pages ? (S.persistent ? "PRACTICE · THIS TAB ONLY" : "PRACTICE · RELOAD CLEARS DATA") : S.demo ? "PRACTICE ROOM · FICTIONAL PROFILES" : "LOCAL ROOM · " + S.people.length + " MEMBERS"}</small>${S.host && S.people.length < 12 ? B("room", "Invite guest →") : ""}${B("sync", "Refresh ↻")}</div>
    ${S.busy && tab !== "Circles" ? P("Circles", "Review active hold →") : ""}
    ${tab === "Rail" ? rail() : tab === "Closet" ? wardrobe() : tab === "Circles" ? circles() : history()}</div>`;
     if (tab === "Rail") results();
@@ -994,24 +1029,107 @@ const tall = [
     [14, 49, 0.63, -23, 6, 1],
   ],
 ];
-function choreograph() {
-  const cover = $(".cover");
-  if (!cover) return;
-  const stage = $(".press"),
-    head = $("header").offsetHeight;
-  if (cover.style.getPropertyValue("--head") !== head + "px")
-    cover.style.setProperty("--head", head + "px");
-  const width = stage.clientWidth,
-    height = stage.clientHeight;
-  const narrow = matchMedia(
-    "(max-width:559px),(max-width:759px) and (min-height:571px),(max-aspect-ratio:20/21)",
-  ).matches;
+// Rasterize each magnified fabric study once at the displayed crop size.
+// Keep the original CSS fallback until all three textures are ready.
+const photos = new Map();
+function loadStudy(src) {
+  if (!photos.has(src)) {
+    const image = new Image();
+    image.src = src;
+    photos.set(
+      src,
+      image.decode().then(() => image),
+    );
+  }
+  return photos.get(src);
+}
+async function prepareFabric(stage, width, height, narrow) {
+  const layer = stage.querySelector(".texture");
+  const [coat, rack] = await Promise.all(
+    ["jacket.webp", "rack.webp"].map(loadStudy),
+  );
+  if (!stage.isConnected) return;
+  const w = width * (narrow ? 0.54 : 0.41) * 1.2,
+    h = height * 1.4 * 1.2;
+  const size = Math.max(
+    w * (narrow ? 2.6 : 2.8),
+    height * (narrow ? 1.43 : 2.2),
+  );
+  const ratio = Math.min(0.78, 1000 / h, 640 / w);
+  const parts = [...layer.querySelectorAll(".cut")];
+  const rolls = parts.map((piece, i) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(w * ratio);
+    canvas.height = Math.ceil(h * ratio);
+    const g = canvas.getContext("2d", { alpha: false });
+    if (!g) throw Error("No canvas");
+    g.fillStyle = "#992537";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.save();
+    g.scale(ratio, ratio);
+    g.translate(w / 2 + 0.01 * size, h / 2 + 0.03 * size);
+    g.rotate((16 * Math.PI) / 180);
+    g.globalAlpha = 0.52;
+    const source = i === 0 ? coat : rack;
+    const side = source.naturalWidth / (i === 0 ? 1 : 3);
+    g.drawImage(
+      source,
+      i === 2 ? side : 0,
+      i === 2 ? side * 2 : 0,
+      side,
+      side,
+      -size / 2,
+      -size / 2,
+      size,
+      size,
+    );
+    g.restore();
+    g.globalCompositeOperation = "color";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas;
+  });
+  parts.forEach((piece, i) => piece.replaceChildren(rolls[i]));
+  layer.parentNode.classList.add("prepared");
+}
+let geometry;
+function choreograph(measure = true) {
+  if (measure || !geometry || !geometry.stage.isConnected) {
+    const cover = $(".cover");
+    if (!cover) {
+      geometry = null;
+      return;
+    }
+    const stage = $(".press"),
+      head = $("header").offsetHeight;
+    if (cover.style.getPropertyValue("--head") !== head + "px")
+      cover.style.setProperty("--head", head + "px");
+    const width = stage.clientWidth,
+      height = stage.clientHeight;
+    const narrow = matchMedia(
+      "(max-width:559px),(max-width:759px) and (min-height:571px),(max-aspect-ratio:20/21)",
+    ).matches;
+    if (
+      geometry?.stage !== stage ||
+      geometry.width !== width ||
+      geometry.height !== height
+    )
+      prepareFabric(stage, width, height, narrow).catch(() => {});
+    geometry = {
+      stage,
+      width,
+      height,
+      narrow,
+      size: $(".garments").offsetWidth,
+      start: scrollY + cover.getBoundingClientRect().top - head,
+      travel: Math.max(1, cover.offsetHeight - height),
+    };
+  }
+  const { stage, width, height, narrow, size, start, travel } = geometry;
   const p = reduced.matches
     ? manualChapter / 4
-    : clamp(
-        (head - cover.getBoundingClientRect().top) /
-          Math.max(1, cover.offsetHeight - height),
-      );
+    : clamp((scrollY - start) / travel);
+  if (geometry.progress === p) return;
+  geometry.progress = p;
   const raw = p * 4,
     j = Math.min(3, Math.floor(raw)),
     step = raw - j,
@@ -1022,7 +1140,6 @@ function choreograph() {
     width * (narrow ? 1.04 : 0.57),
     height * (narrow ? 0.62 : 0.99),
   );
-  const size = $(".garments").offsetWidth;
   ["#turn", "#knit", "#hood"].forEach((sel, i) => {
     const src = poses[i][j],
       dest = poses[i][j + 1];
@@ -1064,27 +1181,14 @@ function choreograph() {
       (el, i) => (el.style.opacity = clamp(1 - Math.abs(j + t - i - 1))),
     );
   const macro = clamp(1 - Math.abs(j + t - 1));
+  // The fabric slides on one plane. Change studies with the headline,
+  // avoiding a second full-screen blend while garments cross in front.
   $(".selvage").style.transform =
-    "translateX(" +
+    "translate3d(" +
     ((1 - macro) * 52 + Math.min(1, j + t) * 12) +
-    "%) rotate(" +
-    (-8 + 13 * macro) +
-    "deg)";
-  $(".texture")
-    .querySelectorAll(".cut")
-    .forEach((el, i) => {
-      const chapter = [0, 0, 1, 2, 0];
-      el.style.opacity =
-        Number(i === chapter[j]) * (1 - t) + Number(i === chapter[j + 1]) * t;
-    });
-  $(".texture").style.transform =
-    "translate3d(0," + -6 * p + "%,0) scale(" + (1 + macro * 0.21) + ")";
-  $(".orbit").style.transform =
-    "translate(-50%,-50%) rotate(" +
-    (-18 + 90 * p) +
-    "deg) scale(" +
-    (1 + 0.22 * peak) +
-    ")";
+    "%," +
+    -3 * p +
+    "%,0) rotate(-7deg)";
   const intro = 1 - ease(p / 0.105);
   $(".label").style.opacity = intro;
   $(".controls").style.opacity = intro;
@@ -1099,6 +1203,9 @@ function choreograph() {
   const chapter = Math.round(j + t);
   if (stage.dataset.chapter !== String(chapter)) {
     stage.dataset.chapter = chapter;
+    stage.querySelectorAll(".texture .cut").forEach((el, i) => {
+      el.style.opacity = Number(i === [0, 0, 1, 2, 0][chapter]);
+    });
     $(".label").setAttribute("aria-hidden", String(chapter !== 0));
     stage.querySelectorAll(".runway-index button").forEach((btn, i) => {
       if (i === chapter) btn.setAttribute("aria-current", "step");
@@ -1147,7 +1254,7 @@ addEventListener(
     if (!frame && !S.who && !reduced.matches)
       frame = requestAnimationFrame(() => {
         frame = 0;
-        choreograph();
+        choreograph(false);
       });
   },
   { passive: true },
@@ -1236,6 +1343,8 @@ document.addEventListener("submit", (e) => {
   const form = e.target,
     data = new FormData(form),
     action = form.dataset.form;
+  if (pages && action === "table")
+    return send({ action, seats: +data.get("seats") }, () => go("Closet"));
   if (action === "ai") return generate(data, form);
   if (action === "rate")
     return send({ action, id: selected.id, score: +data.get("score") }, () =>
@@ -1267,6 +1376,10 @@ document.addEventListener("click", (e) => {
   const { a, id } = b.dataset;
   if (["Rail", "Closet", "Circles", "History"].includes(a)) return go(a);
   switch (a) {
+    case "film":
+      return film();
+    case "Shared rooms":
+      return aboutServer();
     case "How it works":
       return $("#help").click();
     case "room":
@@ -1307,7 +1420,7 @@ document.addEventListener("click", (e) => {
       return;
     case "switch":
       return send({ action: a, who: id }, () =>
-        go(S.busy ? "Circles" : "Rail"),
+        go(S.busy ? "Circles" : pages && !closet().length ? "Closet" : "Rail"),
       );
     case "sync":
       return send();

@@ -2335,3 +2335,46 @@ cycle-textile canvas {
 #message:not(:empty) {
   pointer-events: none;
 }
+
+/* The colour blend and oversized textile crop are baked into bounded
+   canvases. Scroll only repositions and crossfades the three studies. */
+.prepared.selvage:after {
+  display: none;
+}
+.prepared .texture {
+  opacity: 1;
+}
+.prepared .texture .cut {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  aspect-ratio: auto;
+  will-change: opacity;
+}
+.prepared canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.press:after {
+  background-size: 32px 32px;
+}
+.orbit {
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+.prepared.selvage {
+  overflow: visible;
+  isolation: auto;
+  background: none;
+}
+.prepared .texture {
+  inset: 0;
+  overflow: visible;
+  contain: none;
+  will-change: auto;
+}
+.prepared .texture .cut {
+  will-change: auto;
+}
