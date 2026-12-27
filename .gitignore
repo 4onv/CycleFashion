@@ -3,4 +3,6 @@ node_modules/
 *.log
 *.zip
 offline.html
+*.sqlite*
+__pycache__/
 

@@ -1,55 +1,102 @@
-<img src="public/CycleFashion.png" alt="CycleFashion" width="300">
+<img src="public/CycleFashion.png" width="280" alt="CycleFashion">
 
-# A campus clothing exchange for two or three people
+# A clothing exchange where a third person can unblock a trade
 
-Maya wants Leo’s knit. Leo wants your hoodie. You want Maya’s jacket. No pair can trade on its own, but all three can leave with a different piece.
+You want Maya’s jacket. She wants Leo’s knit. Leo wants your hoodie. CycleFashion finds the three-way trade and holds all three pieces until everyone confirms.
 
-**HackTheFashion Global ’26 · Fashion for Everyone**  
-Local prototype with fictional Waterloo swap members. No accounts, payments or communications. The illustrations work offline. Live Clothsy generation remains unverified.
+**HackTheFashion Global ’26 · Fashion for Everyone** · Local, persistent software for a small campus exchange. Live Clothsy generation and public judge access remain unverified. [Rules](https://hackthefashion-global-26.devpost.com/rules) · [Service updates](https://hackthefashion-global-26.devpost.com/updates)
 
-![The swap rack with original illustrated pieces](rack.png)
+![Waterloo showroom](docs/showroom.webp)
 
-## Run
+## Start in under a minute
 
-Use Node.js 22 or newer. There are no runtime dependencies.
+Use Node.js 24 or newer with built-in SQLite. No runtime packages, accounts, network or API key needed for local matching. Run from the repository root.
 
 ```sh
-npm test
-npm run bundle
 npm start
 ```
 
-Open http://127.0.0.1:4178 or open the generated offline.html directly for the illustration-only version. Use a regular browser rather than a file preview that blocks JavaScript. If local storage is unavailable, progress lasts for the session.
+Open **http://127.0.0.1:4178**. Choose **Try a three-way swap** for an isolated rehearsal with fictional members, or **Create room** for a shared local exchange. The app listens on loopback only. PORT changes the port. CYCLE_DB changes the storage file, with `:memory:` for a disposable session. The default is cycle.sqlite in the launch directory. Do not use an existing unrelated database.
 
-## Demo in 90 seconds
+### A 90-second walkthrough
 
-1. **0–15 s** Choose “Try a three-way swap”. Your sample offer is the Plum hoodie.
-2. **15–35 s** Inspect Maya’s Harbour jacket. Change the model build. Check the garment measurements against a jacket you own. This illustration shows style only.
-3. **35–60 s** Save the jacket to see the exchange. Maya gives you the jacket, you give Leo the hoodie, Leo gives Maya the knit.
-4. **60–75 s** Confirm your part and simulate both other confirmations. Reload and check Swaps.
-5. **75–90 s** Reset, choose My offer → Sky tee and open the same jacket. Maya now accepts a direct swap.
+1. **0–15 s** Scroll the jacket into its next owner’s hands. Start practice. Nobody in this triangle can trade directly with you for that jacket.
+2. **15–30 s** Enter 100 cm as the chest circumference of a jacket you already own. Harbour is 10 cm larger around. Inspect the illustrated style study. It cannot predict fit. Without a configured key no photo is requested.
+3. **30–45 s** Save the jacket at 5/5. Compare two ways of receiving it. Both serve six people across the room, but the route through Leo preserves a minimum rating of 3/5. The route through Nia lowers it to 2/5.
+4. **45–70 s** Reserve the first circle. Confirm as You, then switch to Maya and Leo in practice. Each member must confirm. Only the last vote transfers all three items.
+5. **70–90 s** Review History, change the assumed purchase replacement share, and inspect Leo’s new hoodie in Closet. No real-world savings are inferred. Switch back to You to see the jacket.
 
-<img src="mobile.png" width="290" alt="Mobile illustrated fitting room">
+![Ranked exchange and handoffs](docs/match.webp)
 
-### How matching works
+### Try a real local room
 
-Each vertex offers one piece. An edge from A to B means A would accept B’s piece. The app builds edges from saved items, the selected offer and fictional members’ preferences. A bounded depth-first search starts at You and returns simple cycles of length two or three. The handoff direction is the reverse of each preference. Multiple proposals may share items, so confirming one locks this local session until reset. To see a missing match, save only Noor’s coat with the hoodie offered.
+Use **three separate browser profiles or containers** on the same computer, all on the same server. Tabs sharing cookies are one participant. Give the first profile an alias, create a room and privately retain its return key. Share only the room code with the other two participants. Have each join with a unique alias and retain their own key.
 
-The intended benefit is to make more trades possible at a campus swap without requiring cash. No waste reduction or adoption figures have been measured. This is a single-browser simulation. Listings are fixed, confirmations are role-played, and there is no shared inventory, account system or real-world reservation.
+Each member lists one item under Closet. Each then refreshes the Rail and rates the next member’s item, closing the loop. Refresh Circles and make a reservation from one profile. The other two profiles receive a refresh prompt when the room changes. Each member can confirm only their own side. Try cancelling after two confirmations. No ownership changes. Reserve again, confirm all three and reload Closet. Completed pieces become private until explicitly relisted.
 
-## Optional Clothsy adapter
+The previous one-file illustration demo is preserved via `npm run bundle` → offline.html. It is a separate legacy simulation with local storage and no server. Use **npm start** for the current optimizer, persistent rooms and transactions.
 
-Read the [API reference](https://clothsyai.fabricvton.com/docs/api/) and [event updates](https://hackthefashion-global-26.devpost.com/updates). Only use an authorized key with available free credits. Set CLOTHSY_API_KEY through a secure server environment before starting. Never put it in a file served to the browser. An enabled status only means a key is configured.
+## What changed since the original build
 
-Open a piece, choose Try with Clothsy AI and use a non-private, authorized public demo photograph of one consenting adult in JPEG or PNG format under 4 MB. Never use minors. Confirm rights and consent. An actual request transmits that image and a PNG of the illustrated garment to Clothsy and can consume a credit. Illustration acceptance is unverified. The server sends two multipart uploads, creates one job and polls at 2.5 second intervals. HTTPS previews are visibly labeled. Image IDs and result links last 24 hours under the documented API. The app does not persist photos or result URLs. Closing a dialog does not cancel a submitted job.
+The original direct/three-way demonstration at [719c2ef](https://github.com/4onv/CycleFashion/commit/719c2ef193f94544c70e57670252eb4a23ce9861) remains available. This revision adds member-owned listings, weighted preferences, global packing, alternative scores, private room sessions, timed holds, durable ownership history, a new responsive showroom, synthetic apparel, an environmental scenario tool and contract tests.
 
-The local-only server checks request origin and size and allows a single generation at a time. Keep it on loopback. Before public deployment add authentication, quotas, content screening, privacy review and shared transactional state. A mock is insufficient under the [event rules](https://hackthefashion-global-26.devpost.com/rules). A genuine successful try-on, accessible judging build and public video are outstanding.
+### Exact matching for a small exchange
 
-## Verification
+- One active item per owner. A directed edge from A to B means A explicitly rated B’s current item 1–5. A zero removes consent to match. A positive rating permits a proposal, never an automatic transfer.
+- [solver.js](solver.js) enumerates simple directed cycles of length 2–4, starting each at its lowest index to eliminate rotations. Opposite orientations are different trades. The arrows in the interface follow the **garment**, so their direction reverses the preference graph.
+- For each minimum acceptable score from 1 to 5, a memoized subset solver picks the lowest remaining owner and either skips them or removes an admissible cycle containing them. This exhausts disjoint packings. Each subproblem maximizes coverage, then total score. Pick the highest threshold that retains maximum coverage. Separating thresholds prevents a high-floor subplan from hiding a higher-sum solution when another loop already limits the floor.
+- For every candidate involving the viewer, force that candidate, solve its complement and cap the threshold at the candidate’s minimum. The displayed count, floor and sum describe the whole room if that option is chosen. Only the selected loop is reserved. The other loops remain proposals. Exact ties use stable enumeration order and can favor earlier listings. Ratings are self-reported, and a common 1–5 scale is an assumption.
+- At most 12 participants. The fully connected case has 3,476 directed cycles and 1,111 options for a given participant. At most five tables of 2^12 masks, with a scan of eligible incident cycles at each visited mask. Results are paginated in the UI. This exact solver is unsuitable for a citywide pool without partitioning or a different optimization backend.
 
-Node tests exercise matching, malformed inputs, consent, mocked successful uploads, job completion, timeouts, failures and provider errors. For optional end-to-end tests, install Python Playwright and its Chromium browser, run npm run bundle, and keep npm start running without a key. Run python smoke.py in another terminal. CHROME may specify an alternative Chromium executable. CAPTURE=1 refreshes the two demo screenshots. Outage tests intercept the request locally using the logo as a dummy file. They never send a real photo.
+### State and trust boundaries
 
-## Credits and disclosure
+[exchange.js](exchange.js) stores each room as one SQLite aggregate plus a session table. A write obtains BEGIN IMMEDIATE, loads the current room, expires holds and checks actor, revision, ownership, membership and eligibility. The server recomputes candidate IDs before reserving. Any change in room revision invalidates stale proposals. A ten-minute hold locks the people and their active listings. A single cancellation releases all items. Expiry is checked on access using server time. The final vote changes every owner, pauses the received items and clears affected ratings inside the same transaction. The history snapshot survives later relisting and removal. SQLite serializes writes across rooms. It is optimized for integrity at small local events.
 
-Kun selected the project and supplied the CycleFashion logo. OpenAI Codex assisted with ideation, implementation, original SVG illustrations, fictional data, testing and documentation. Demo pictures are procedural illustrations. No third-party product photos, private user data or live Clothsy images are bundled. Clothsy is an external service. The code licence excludes the supplied brand artwork.
+Sessions use random 144-bit tokens in HttpOnly SameSite=Strict cookies for seven days. Database session tokens and personal return keys are hashed. A room code is an invitation, not permission to impersonate another member. Each member sees the active catalogue, their own private pieces and ratings, room-level scores, and exchanges in which they participate. Aggregates and proposed loops can reveal preferences in small groups. Anyone invited can share the room code. Use aliases and non-sensitive listing descriptions.
 
+The application checks request host, mutation origin and request sizes, serves a file allowlist and sends no-store on API responses. Local SQLite is persistent and unencrypted. Deleting a listing does not erase past completed records. There is no automatic data retention policy or lost-key recovery. Use a disposable database for demonstrations. Do not expose the server to the internet. A public service would need TLS, abuse controls, identity recovery, moderation, rate and budget limits, retention controls and load testing.
+
+### Environmental assumptions
+
+History counts distinct item IDs received in completed exchanges. The slider models **possible displaced purchases = distinct receipts × assumed replacement fraction**. The range runs from zero to one new purchase per distinct item. The 50% starting point is a scenario, not a measured probability. The app cannot observe real handoff, usage, condition, alternative purchases, rebound effects or transportation. It does not convert activity into carbon, water or waste savings.
+
+## Optional Clothsy path
+
+The app starts in local mode without a key. To enable the provider control, supply an authorized **CLOTHSY_API_KEY** to the Node process through your private server environment. A configured key does not prove valid credits or service availability. The rules still require genuine integration. The [organizer's disruption notice](https://hackthefashion-global-26.devpost.com/updates/48457-important-update-hackthefashion-global-26-api-services-hackathon-extension) provides no mock-only exception.
+
+On a listing, choose Clothsy AI. Use only a rights-cleared public demo photo of a consenting adult. Never send a private photo or an image of a minor. Explicit consent is required. A generation can consume one credit. The browser rasterizes the selected synthetic garment and sends both images to the local server. [clothsy.js](clothsy.js) follows the [API contract](https://clothsyai.fabricvton.com/docs/api/) with two multipart uploads, one authenticated creation request carrying an idempotency key, and 2.5-second polling with bounded backoff on transient polling errors. Unknown launch outcomes are never automatically resubmitted. A failed, timed-out or rejected request allows returning to the illustration. The provider has not been tested with the generated cutouts.
+
+The app validates size and file signatures, which cannot establish age, rights or suitability. The provider receives the original selected image including possible metadata. Remove metadata before use. The app does not deliberately persist photos or output links. [Results](https://clothsyai.fabricvton.com/docs/api/ai-label) are directly displayed with visible AI labeling, and anyone possessing a result URL can view it during its validity period. Provider retention is separate. Closing the UI does not cancel a submitted job.
+
+## Evidence and reproduction
+
+```sh
+npm test
+npm run benchmark
+```
+
+- [Optimizer and lifecycle tests](exchange.test.js) compare the solver against an independent permutation oracle in 120 deterministic small graphs and 1,289 forced choices. Also covers four-way exchanges, stale revisions, cancellation, repeated votes, member isolation, key recovery and expiry across two file-backed connections.
+- [HTTP tests](http.test.js) race eight concurrent reservations at the same revision. Exactly one succeeds, seven receive 409. Additional tests check cross-origin rejection, private file isolation, consent, throttling, rejected inputs, unavailable service and bounded polling. All provider fixtures are local.
+- Sample Node 24.24 cloud run of [benchmark.js](benchmark.js) on a fully connected twelve-member synthetic room, five warmups then 30 timed solves, measured a median **21.22 ms** and p95 **35.47 ms**. This measures the solver only. Environment and load affect timing.
+
+For the optional browser suite, start the server without a provider key in one terminal. In a separate test environment with Python 3.12:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python smoke.py
+```
+
+The script opens clean browser contexts. The final test run passed all 16 Node cases, three independent ownership checks and the browser consent and recovery scenarios. Axe reported no violations for its WCAG 2.0 and 2.1 A/AA rule tags on ten snapshots. Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
+
+Chromium at 1440 × 900 and 390 × 900 covers search, filters, measurement comparison, keyboard confirmation, reduced motion, cancellation, reload and final ownership. A second scenario uses three isolated sessions, creates three listings and verifies each resulting closet. The provider failure test intercepts all upload traffic with a fixture and uses a logo as its dummy file. Automated checks cannot establish full WCAG conformance or guarantee real-device behavior.
+
+## Art direction and credits
+
+![Mobile exchange sequence](docs/phone.webp)
+
+The [Aplomb project description](https://dribbble.com/shots/27725641-Aplomb-Editorial-Fashion-Ecommerce-Website-Animation) informed the persistent product index and preview. [Exoform](https://dribbble.com/shots/27442966-Exoform-Website-3D-scrolling-animation) informed the connection between scroll position, depth and narrative progression. No reference assets or code were used. The cream circular treatment was chosen over a tilted orange composition after desktop and phone comparisons. A moving denim cutout settles into the handoff sequence without scroll interception. Reduced motion disables this movement. A smaller screen gets a separate path and reading order.
+
+Kun selected the project name and supplied the CycleFashion logo. OpenAI Codex assisted with architecture, code, tests, fixture data, procedural illustrations, art direction and documentation. OpenAI image generation produced the original synthetic garment studies. They depict fictional examples. The logo remains outside the MIT code licence. The screenshots in docs show the current local software. Root-level rack.png and mobile.png preserve the earlier prototype.
+
+**Remaining competition work:** verify a real authorized generation and its latency and quality, provide safe free judging access and a public English 1–3 minute demo showing that live path. This repository does not constitute an event submission.
