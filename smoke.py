@@ -36,12 +36,13 @@ def practice(w):
         assert t.evaluate("getComputedStyle(document.querySelector('#turn .cut')).animationName")=='none'
     t.keyboard.press('Tab')
     assert t.evaluate("document.activeElement.classList.contains('skip')")
-    t.evaluate("scrollTo(0,340)")
+    t.evaluate("scrollTo(0,560)")
     t.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
     if w>600:
-        assert t.evaluate("Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#turn')).transform).m42)>40")
+        assert t.evaluate("Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#knit')).transform).m41)>30")
         if shots:t.screenshot(path=str(Path(shots)/'scroll.png'))
     t.evaluate("scrollTo(0,0)")
+    t.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
     action(t,'next')
     assert 'Saffron' in t.inner_text('.label')
     action(t,'prev')
@@ -67,7 +68,9 @@ def practice(w):
     assert t.locator('.proposal').count()==2
     assert 'Minimum rating drops' in t.inner_text('#choices')
     audit(t,'match'+str(w))
-    action(t,'reserve')
+    click(t,'.explain summary')
+    audit(t,'comparison'+str(w))
+    action(t,'batch');action(t,'batchGo')
     ready(t,'#clock')
     action(t,'cancel')
     action(t,'release')
@@ -105,6 +108,10 @@ def member(t,who,code=''):
 def multi():
     a,b,c=page(),page(390),page()
     code=member(a,'Ada')
+    action(a,'edit')
+    a.fill('input[name=chest]','107')
+    click(a,'form button')
+    a.get_by_text('107 × 65',exact=False).wait_for()
     member(b,'Bo',code)
     member(c,'Cia',code)
     def refresh(t):
@@ -140,6 +147,7 @@ def service_failure():
         attempts.append(route.request.method)
         route.fulfill(status=503,json={'error':'Service unavailable'})
     t.route('**/api/room',status)
+    t.route('**/api/credits',lambda route:route.fulfill(json={'ready':True}))
     t.route('**/api/try',unavailable)
     action(t,'practice');action(t,'ai')
     t.set_input_files('input[type=file]','public/CycleFashion.png')
@@ -155,6 +163,17 @@ def service_failure():
     print('Consent gate and offline recovery passed')
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--disable-gpu'])
+    for w,h in [(320,720),(390,844),(768,1024),(1280,800),(1440,900)]:
+        t=browser.new_page(viewport={'width':w,'height':h},has_touch=w<=390)
+        t.on('pageerror',lambda exc: errors.append(str(exc)))
+        t.goto(base,wait_until='networkidle')
+        t.evaluate('Promise.all(Array.from(document.images,img=>img.decode()))')
+        for n,delta in enumerate([0,.73,1.26]):
+            t.evaluate('scrollTo(0,'+str(round(h*delta))+')')
+            t.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if shots:t.screenshot(path=str(Path(shots)/f'look-{w}-{n}.png'))
+        t.close()
     practice(1440)
     practice(390)
     multi()

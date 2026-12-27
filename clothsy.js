@@ -56,7 +56,7 @@ export async function generate(
       file.type === "image/png" ? "image.png" : "image.jpg",
     );
     const { id } = await call("images", data);
-    if (!id) throw Error("Upload failed");
+    if (typeof id !== "string" || !id.trim()) throw Error("Upload failed");
     ids.push(id);
   }
   const { id } = await call(
@@ -68,7 +68,7 @@ export async function generate(
       consent: true,
     }),
   );
-  if (!id) throw Error("Missing job");
+  if (typeof id !== "string" || !id.trim()) throw Error("Missing job");
   for (let i = 0; i < 26; i++) {
     await sleep(2500);
     let job;
@@ -86,11 +86,24 @@ export async function generate(
     }
     if (!["pending", "success"].includes(job.status))
       throw Error("Generation failed");
-    if (
-      job.status === "success" &&
-      new URL(job.resultUrl).protocol === "https:"
-    )
+    if (job.status === "success") {
+      const result = new URL(job.resultUrl);
+      if (result.protocol !== "https:" || result.username || result.password)
+        throw Error("Invalid result");
       return job.resultUrl;
+    }
   }
   throw Error("Timeout");
+}
+
+export async function hasCredit(key, send = fetch) {
+  if (!key) return false;
+  const r = await send("https://api.clothsyai.fabricvton.com/api/v1/account", {
+    headers: { Authorization: "Bearer " + key },
+    signal: AbortSignal.timeout(6000),
+    redirect: "error",
+  });
+  if (!r.ok) return false;
+  const { credits } = await r.json();
+  return Number.isInteger(credits) && credits > 0;
 }

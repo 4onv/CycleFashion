@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { exchange } from "./exchange.js";
-import { generate } from "./clothsy.js";
+import { generate, hasCredit } from "./clothsy.js";
 const port = Number(process.env.PORT || 4178),
   key = process.env.CLOTHSY_API_KEY;
 const bank = exchange(process.env.CYCLE_DB || "cycle.sqlite");
@@ -51,6 +51,10 @@ createServer(async (req, res) => {
         body: req,
         duplex: "half",
       });
+      if (req.url === "/api/credits") {
+        bank.call(token);
+        return json(200, { ready: await hasCredit(key).catch(() => false) });
+      }
       if (image) {
         const { state } = bank.call(token);
         if (!key || busy)
@@ -63,6 +67,10 @@ createServer(async (req, res) => {
           );
           if (!x || form.get("consent") !== "true")
             return json(400, { error: "Check the active item and consent." });
+          if (!(await hasCredit(key).catch(() => false)))
+            return json(503, {
+              error: "No credit confirmed. No image sent to Clothsy.",
+            });
           const url = await generate(form, key, fetch, undefined, {
             name: x.style,
             category: x.category,

@@ -24,3 +24,6 @@ console.log(
   "p95",
   times[28].toFixed(2),
 );
+
+import { compare } from "./evaluation.js";
+console.log(compare());

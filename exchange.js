@@ -23,6 +23,8 @@ const held = (room, who) =>
   room.swaps.find((r) => live(r) && r.people.includes(who));
 const available = (room) =>
   room.items.filter((x) => x.active && !held(room, x.owner));
+const plan = (room, who) =>
+  optimize(available(room), room.ratings, who, room.minimum);
 const pick = (room, id) => room.items.find((x) => x.id === id);
 const names = [
   "You",
@@ -72,9 +74,28 @@ function mutate(room, who, b, now, ttl) {
   const clear = (id) =>
     Object.values(room.ratings).forEach((m) => delete m[id]);
   switch (b.action) {
+    case "policy": {
+      free();
+      requireThat(
+        Number.isInteger(b.minimum) &&
+          b.minimum >= 1 &&
+          b.minimum <= 5 &&
+          typeof b.batch === "boolean",
+      );
+      (room.minimum ??= {})[who] = b.minimum;
+      (room.batch ??= {})[who] = b.batch;
+      break;
+    }
+    case "edit":
     case "list": {
       free();
-      requireThat(mine.length < 30, "Closet limit reached.");
+      const edit = b.action === "edit";
+      if (edit)
+        requireThat(
+          item?.owner === who && item.id >= 10,
+          "Only custom pieces can be edited.",
+        );
+      requireThat(edit || mine.length < 30, "Closet limit reached.");
       const pattern = catalog.find((x) => x.style === b.style);
       requireThat(
         pattern &&
@@ -89,25 +110,36 @@ function mutate(room, who, b, now, ttl) {
       );
       const x = {
         ...pattern,
-        id: room.next ?? 10,
+        id: edit ? item.id : (room.next ?? 10),
         name: clean(b.name),
         owner: who,
         size: b.size,
         length: b.length,
         chest: b.chest,
         color: b.color,
+        condition: b.condition,
+        material: clean(b.note, 90),
         note: b.condition + " · " + clean(b.note, 90),
-        active: true,
+        active: edit ? item.active : mine.filter((x) => x.active).length < 3,
       };
+      if (edit) {
+        clear(item.id);
+        Object.assign(item, x);
+        break;
+      }
       room.next = x.id + 1;
-      mine.forEach((x) => (x.active = false));
+
       room.items.push(x);
       break;
     }
     case "offer":
       free();
       requireThat(item && item.owner === who);
-      mine.forEach((x) => (x.active = x === item && !b.pause));
+      requireThat(
+        b.pause || item.active || mine.filter((x) => x.active).length < 3,
+        "Pause one of your three offers first.",
+      );
+      item.active = !b.pause;
       break;
     case "remove":
       free();
@@ -130,21 +162,40 @@ function mutate(room, who, b, now, ttl) {
       else delete prefs[item.id];
       break;
     }
+    case "batch":
     case "reserve": {
       free();
-      const c = optimize(available(room), room.ratings, who).choices.find(
-        (x) => JSON.stringify(x.ids) === JSON.stringify(b.ids),
-      );
-      requireThat(c, "Match changed. Review the latest choices.");
-      const people = c.ids.map((id) => pick(room, id).owner);
-      room.swaps.unshift({
-        id: rand(),
-        people,
-        items: c.ids.map((id) => ({ ...pick(room, id) })),
-        until: now + ttl,
-        status: "held",
-        yes: [],
-      });
+      const result = plan(room, who);
+      let groups;
+      if (b.action === "batch") {
+        groups = result.optimum.plan;
+        requireThat(
+          groups.length > 1 &&
+            groups.some((r) => r.owners.includes(who)) &&
+            groups.every((r) =>
+              r.owners.every((name) => room.demo || room.batch?.[name]),
+            ),
+          "All selected members must opt into group holds.",
+        );
+      } else {
+        const candidate = result.choices.find(
+          (c) => JSON.stringify(c.ids) === JSON.stringify(b.ids),
+        );
+        requireThat(candidate, "Match changed. Review the latest choices.");
+        groups = [candidate];
+      }
+      for (const c of groups) {
+        const people = c.ids.map((id) => pick(room, id).owner);
+        requireThat(people.every((name) => !held(room, name)));
+        room.swaps.unshift({
+          id: rand(),
+          people,
+          items: c.ids.map((id) => ({ ...pick(room, id) })),
+          until: now + ttl,
+          status: "held",
+          yes: [],
+        });
+      }
       break;
     }
     case "confirm":
@@ -181,10 +232,12 @@ function view(room, who, code, now) {
   const busy = held(room, who);
   const active = available(room);
   const {
-    optimum: { count, points, floor },
+    optimum: { count, points, floor, plan: chosen },
+    greedy,
+    conflicts,
     choices,
     examined,
-  } = optimize(active, room.ratings, who);
+  } = plan(room, who);
   return {
     who,
     people,
@@ -197,6 +250,17 @@ function view(room, who, code, now) {
       .map((x) => ({ ...x, held: !!held(room, x.owner) })),
     swaps: room.swaps.filter((r) => r.people.includes(who)),
     busy: !!busy,
+    minimum: room.minimum?.[who] ?? 1,
+    batch: !!room.batch?.[who],
+    groupSizes: chosen.map((x) => x.ids.length),
+    canBatch:
+      chosen.length > 1 &&
+      chosen.some((r) => r.owners.includes(who)) &&
+      chosen.every((r) =>
+        r.owners.every((name) => room.demo || room.batch?.[name]),
+      ),
+    greedy: { count: greedy.count, floor: greedy.floor, points: greedy.points },
+    conflicts,
     ratings: room.ratings[who] || {},
     choices,
     examined,

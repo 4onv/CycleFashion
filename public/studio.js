@@ -131,7 +131,7 @@ function room() {
     S.demo ? "Practice studio" : "Your room",
     `<p>${S.demo ? "Practice profiles are fictional. Leaving starts fresh next time." : "Share only the room code. To return you need the private key shown when you joined."}</p>
  ${S.demo ? S.people.map((x) => B("switch", esc(x), x, x === S.who ? "active" : "")).join("") : `<label>Invite code<input readonly value="${S.code}"></label><p>${S.people.map(esc).join(" · ")}</p>`}
- <p>Ratings are private, but match scores can reveal preferences. The server keeps exchanges in local SQLite storage. Sessions expire after seven days.</p>${B("leave", "Leave session")}`,
+ <p>Other members see active offers, not your ratings. Aggregate scores may reveal preferences. The server keeps exchanges in local SQLite storage. Sessions expire after seven days.</p>${B("leave", "Leave session")}`,
   );
 }
 function hero() {
@@ -144,13 +144,19 @@ function hero() {
       "Petal pullover",
       "Plum hoodie",
     ][slide];
-  return `<section class="cover"><div class="wrap scene">
- <div class="copy"><small><span class="dot"></span> WATERLOO &nbsp; / &nbsp; CLOTHING EXCHANGE</small>
- <h1>Wear it.<br><i>Pass it on.</i></h1>
- <p>Trade a piece you own for one you love. If two people can’t trade directly, find a circle of three or four.</p>
- <div>${P(S.who ? "rack" : "practice", S.who ? "Explore the rail ↓" : "Try a three-way swap →")}${B(S.who ? "closet" : "create", S.who ? "My closet" : "Create room")}</div>
- </div>
- <div class="stage"><div class="orbit"></div><div id="turn">${pic(n)}</div><div class="label" aria-live="polite"><small>Nº 0${slide + 1} / 05</small><b>${name}</b></div><div class="arrows"><button aria-label="Previous garment" data-a="prev">←</button><button aria-label="Next garment" data-a="next">→</button></div></div></div></section>`;
+  return `<section class="cover" aria-label="Waterloo clothing exchange"><div class="press">
+ <div class="plate"></div><div class="stitches"></div>
+ <div class="mast"><small>WATERLOO &nbsp; / &nbsp; CAMPUS EXCHANGE</small><small>VOL. 01 &nbsp;—&nbsp; CIRCULATION</small></div>
+ <h1 class="statement"><span>Pass</span> <i>it on.</i></h1>
+ <div class="folio"><span>One jacket.</span><i>Two more pieces.</i></div>
+ <div class="ending"><h2>One <i>circle.</i></h2><p>You want Maya’s denim. She wants Leo’s knit. Leo wants your hoodie.</p></div>
+ <div class="garments" aria-hidden="true"><div id="hood">${pic(8)}</div><div id="knit">${pic(1)}</div><div id="turn">${pic(n)}</div></div>
+ <div class="credits">${["You → Leo", "Leo → Maya", "Maya → You"].map((x, i) => `<span><small>0${i + 1}</small> ${x}</span>`).join("")}</div>
+ <div class="label" aria-live="polite"><small>LOOK &nbsp; 0${slide + 1} / 05</small><b>${name}</b></div>
+ <div class="deck"><div class="blurb">Give a piece. Find a favourite.<br>Swap with two, three or four people.</div>
+ <div class="cta">${P("practice", "Try a three-way swap →")}${B("create", "Create room")}</div>
+ <div class="controls"><button aria-label="Previous garment" data-a="prev">←</button><button aria-label="Next garment" data-a="next">→</button></div></div>
+ <div class="selvedge"><small>01</small><div><span></span></div><small>03</small></div></div></section>`;
 }
 function draw() {
   renderId++;
@@ -175,7 +181,9 @@ function draw() {
   if (!S.who) {
     main.innerHTML =
       hero() +
-      `<section class="wrap guide"><small>THE HANDOFF &nbsp; / &nbsp; 01—03</small><h2>Three pieces. One circle.</h2><div class="handoff">${["You → Leo", "Leo → Maya", "Maya → You"].map((x, i) => `<div>${pic([8, 1, 0][i])}<b>${x}</b><p>${["Your hoodie starts the trade.", "Leo passes on the stripe knit.", "Maya’s denim ends up with you."][i]}</p></div>`).join("")}</div>${P("practice", "Open the practice rail →")} ${B("join", "Join with a room code")}<p>Original AI garment studies · Fictional practice profiles · No purchases.</p></section>`;
+      `<section class="wrap colophon"><small>THE EXCHANGE &nbsp; / &nbsp; FIELD GUIDE</small><h2>From your <i>closet.</i></h2>
+ <ol><li><b>01 / Offer</b><p>Describe a piece, choose a silhouette and add its measurements. Keep your photos private.</p></li><li><b>02 / Choose</b><p>Rate only pieces you would accept. See how each possible exchange affects the entire room.</p></li><li><b>03 / Confirm</b><p>Reserve a circle for ten minutes. Every owner must agree before any item changes hands.</p></li></ol>
+ ${P("practice", "Try a three-way swap →")} ${B("join", "Join with a room code")}<p>AI garment studies · Fictional practice profiles · No purchases.</p></section>`;
   } else {
     main.innerHTML = `<div class="wrap inner"><div class="strap"><small>${S.demo ? "PRACTICE ROOM · FICTIONAL PROFILES" : "LOCAL ROOM · " + S.people.length + " MEMBERS"}</small>${B("sync", "Refresh ↻")}</div>
    ${S.busy && tab !== "Circles" ? P("Circles", "Review active hold →") : ""}
@@ -186,7 +194,7 @@ function draw() {
   tick();
 }
 function rail() {
-  return `<div class="spread"><h1>The <i>rail.</i></h1>${offer() ? B("closet", pic(offer()) + "Offering " + esc(offer().name) + " →", "", "offering") : P("closet", "Choose your offer →")}</div>
+  return `<div class="spread"><h1>The <i>rail.</i></h1>${offer() ? B("closet", pic(offer()) + closet().filter((x) => x.active).length + " on offer →", "", "offering") : P("closet", "Choose your offer →")}</div>
  <div class="search"><label>Search<input id="q" type="search" placeholder="Piece, owner, fabric" value="${esc(filters.q || "")}"></label>
  ${Object.entries({
    category: ["All pieces", "Jackets", "Knits", "Tops"],
@@ -247,28 +255,56 @@ function results() {
 }
 function wardrobe() {
   return `<div class="spread"><h1>My <i>closet.</i></h1>${S.busy ? "" : P("list", "+ List a piece")}</div>
- <p>One active offer per person. Switching changes your possible circles. Received items stay private until you offer them.</p>
+ <p>Offer up to three pieces. Only one can trade per round. Received pieces stay private until you list them.</p>
  ${
    closet()
      .map(
        (x) =>
-         `<div class="line">${pic(x)}<div><b>${esc(x.name)}</b> · ${x.size}<br>${x.active ? "On offer" : "Private"} · ${x.chest} × ${x.length} cm</div><div>${S.busy ? "Held" : B(x.active ? "pause" : "offer", x.active ? "Pause" : "Offer", x.id) + B("remove", "Remove", x.id)}</div></div>`,
+         `<div class="line">${pic(x)}<div><b>${esc(x.name)}</b> · ${x.size}<br>${x.active ? "On offer" : "Private"} · ${x.chest} × ${x.length} cm</div><div>${S.busy ? (current().items.some((i) => i.id === x.id) ? "Held" : "Locked") : B(x.active ? "pause" : "offer", x.active ? "Pause" : "Offer", x.id) + (x.id >= 10 ? B("edit", "Edit", x.id) : "") + B("remove", "Remove", x.id)}</div></div>`,
      )
      .join("") || "<p>No listings yet. Add your first garment above.</p>"
  }
  ${B("Rail", "Browse the rail →")}`;
 }
-function list() {
+function list(x) {
   show(
-    "List your piece",
-    `<p>Use a representative illustration. No names, contact details or photos. Members see this listing immediately.</p>
- <form data-form="list"><label>Piece name<input name="name" maxlength="36" required></label>
+    x ? "Edit your piece" : "List your piece",
+    `<p>Use a representative illustration. No names, contact details or photos. ${x ? "Saving clears ratings for this piece." : closet().filter((i) => i.active).length >= 3 ? "Three offers are active. This piece will be private." : "This piece will go on the rail."}</p>
+ <form data-form="${x ? "edit" : "list"}"><div class="sample" aria-hidden="true"></div><label>Piece name<input name="name" maxlength="36" required></label>
  <div class="fields"><label>Silhouette<select name="style">${options(["coat", "stripe", "tee", "varsity", "hood", "flower", "cardi", "rugby"])}</select></label>
  <label>Colour<input type="color" name="color" value="#743548"></label><label>Size<select name="size">${options(sizes)}</select></label>
  <label>Condition<select name="condition">${options(["Excellent", "Good", "Worn"])}</select></label>
  <label>Chest around (cm)<input type="number" min="20" max="250" name="chest" required></label><label>Length (cm)<input type="number" min="20" max="250" name="length" required></label></div>
- <label>Material and flaws<input name="note" required maxlength="90"></label><button class="primary">Make my active offer →</button></form>`,
+ <label>Material and flaws<input name="note" required maxlength="90"></label><button class="primary">Save piece →</button></form>`,
   );
+  const f = $("dialog form");
+  if (x) {
+    f.dataset.item = x.id;
+    const parts = x.note.split(" · ");
+    for (const k of [
+      "style",
+      "name",
+      "color",
+      "size",
+      "length",
+      "chest",
+      "condition",
+      "note",
+    ])
+      f.elements.namedItem(k).value =
+        k === "note"
+          ? (x.material ?? parts.slice(1).join(" · "))
+          : k === "condition"
+            ? (x.condition ?? parts[0])
+            : x[k];
+  }
+  const update = () =>
+    ($(".sample").innerHTML = art({
+      style: f.elements.namedItem("style").value,
+      color: f.elements.namedItem("color").value,
+    }));
+  f.oninput = update;
+  update();
 }
 function detail(x) {
   selected = x;
@@ -278,11 +314,11 @@ function detail(x) {
  <div><small>${esc(x.owner)} / ${x.size}</small><p>${esc(x.note)}</p><p>Chest ${x.chest} cm · Length ${x.length} cm</p>
  <label>Compare chest circumference (cm)<input id="measure" type="number" min="20" max="250" placeholder="Your favourite garment"></label>
  <p id="diff" role="status">Compare garment to garment. No fit guarantee.</p>
- ${B("preview", "Illustrated try-on →")}${S.live ? B("ai", "Clothsy AI →") : "<p>Clothsy offline · No photo sent</p>"}</div></div>
+ ${B("preview", "Illustrated try-on →")}${S.live ? B("ai", "Check Clothsy access →") : "<p>Clothsy offline · No key configured. No photo sent.</p>"}</div></div>
  ${
    S.busy || x.held
      ? "<p>Reserved. Ratings locked for this exchange.</p>"
-     : `<form data-form="rate"><label>How much do you want it? Any rating accepts this piece for matching.<select name="score">${[5, 4, 3, 2, 1, 0].map((n) => `<option value="${n}" ${S.ratings[x.id] === n ? "selected" : ""}>${n ? n + "/5" + (n === 5 ? " · First choice" : "") : "Remove preference"}</option>`).join("")}</select></label>
+     : `<form data-form="rate"><label>How much do you want it? Ratings at or above ${S.minimum}/5 enter matching.<select name="score">${[5, 4, 3, 2, 1, 0].map((n) => `<option value="${n}" ${S.ratings[x.id] === n ? "selected" : ""}>${n ? n + "/5" + (n === 5 ? " · First choice" : "") : "Remove preference"}</option>`).join("")}</select></label>
  <button class="primary">Save & find circles →</button></form>`
  }`,
   );
@@ -305,6 +341,31 @@ function preview() {
   );
   $("#build").onchange = (e) =>
     ($(".model").innerHTML = art(x, true, +e.target.value));
+}
+async function probe() {
+  const previous = selected;
+  show(
+    "Clothsy AI",
+    "<p>Checking available credits before asking for a photo…</p>" +
+      B("detail", "Return to piece", selected.id),
+  );
+  const panel = $("#panel").firstChild;
+  try {
+    const r = await fetch("/api/credits", { method: "POST", body: "{}" });
+    if (!r.ok) throw Error("Offline");
+    const { ready } = await r.json();
+    if (panel.isConnected && D.open && previous === selected) {
+      if (ready) ai();
+      else throw Error("Unavailable");
+    }
+  } catch {
+    if (panel.isConnected && D.open)
+      show(
+        "Clothsy unavailable",
+        "<p>No authorized credit confirmed. No photo sent. The local illustration is still available.</p>" +
+          P("preview", "Use illustration"),
+      );
+  }
 }
 function ai() {
   show(
@@ -392,9 +453,13 @@ function circles() {
  ${B("cancel", "Cancel hold", r.id)}`;
   }
   const choices = S.choices;
-  return `<h1>Find your <i>circle.</i></h1>
- <p>${S.examined} possible loops across ${S.active} available offers. The best set of separate swaps serves <b>${S.count} members</b>${S.count ? ", with a minimum rating of " + S.floor + "/5 and " + S.points + " total points" : ""}.</p>
- <details><summary>Why this ranking?</summary><p>Each person offers one item. Only rated pieces qualify. We maximize people matched across separate loops of two to four. Ties go to the highest lowest rating, then the highest sum. Exact ties use listing order. If you choose another loop we recalculate the best remaining set. Only the selected loop is held.</p></details>
+  return `<div class="spread plan"><h1>Find your <i>circle.</i></h1>${B("policy", "My minimum · " + S.minimum + "/5 →")}</div>
+ <div class="ledger"><span><small>Available offers</small><b>${S.active}</b></span><span><small>Eligible loops</small><b>${S.examined}</b></span><span><small>Direct first</small><b>${S.greedy.count} people</b></span><span><small>Joint plan</small><b>${S.count} people</b></span></div>
+ <details class="explain"><summary>Compare the room plan · ${S.groupSizes.length} circles</summary>
+ <p>${S.conflicts} pairs of possible loops share someone and cannot both happen. No one trades twice. If you like several pieces from one person we use your highest eligible rating, breaking ties by the oldest item.</p>
+ <table><thead><tr><th>Method</th><th>People</th><th>Lowest</th><th>Points</th></tr></thead><tbody><tr><th>Direct first</th><td>${S.greedy.count}</td><td>${S.greedy.floor}/5</td><td>${S.greedy.points}</td></tr><tr><th>Joint plan</th><td>${S.count}</td><td>${S.floor}/5</td><td>${S.points}</td></tr></tbody></table>
+ <p>The direct-first approach takes short loops first, breaking ties by lowest rating, then total points. The joint plan maximizes the number of people, then the lowest rating, then the sum across everyone. Choosing another loop changes the best remaining plan.</p>
+ <p>${S.groupSizes.length ? "Best compatible group sizes: " + S.groupSizes.join(" + ") + ". " : ""}A normal reservation holds one circle. Group holds require everyone selected to opt in.</p>${S.canBatch ? P("batch", "Reserve the joint plan →") : ""}</details>
  ${choices.length ? '<div id="choices"></div>' : "<p>" + (offer() ? "No closed path to your piece yet. Rate another piece, or switch your offer." : "Choose an active offer to close a loop.") + "</p>" + P(offer() ? "Rail" : "closet", offer() ? "Explore the rail" : "Choose an offer")}`;
 }
 function more() {
@@ -418,7 +483,7 @@ function more() {
       "beforeend",
       `<section class="proposal"><small>${c.recommended ? "RECOMMENDED" : "OPTION " + (i + 1)} &nbsp; / &nbsp; ${c.ids.length} PEOPLE</small>
    <h2>Receive ${esc(xs[1].name)}</h2>${route(xs)}
-   <p>${trade} · Room outcome if chosen: ${c.count} people, ${c.floor}/5 floor, ${c.points} total points.</p>
+   <p>${trade}. Excludes ${c.blocked} overlapping loop${c.blocked === 1 ? "" : "s"}. Room outcome: ${c.count} people, ${c.floor}/5 floor, ${c.points} total points.</p>
    ${P("reserve", "Reserve for 10 minutes →", i)}</section>`,
     );
   }
@@ -462,47 +527,92 @@ function motion() {
     };
   choreograph();
 }
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = matchMedia(
+  "(prefers-reduced-motion: reduce), (max-height: 560px)",
+);
 function choreograph() {
-  const turn = $("#turn");
-  if (!turn) return;
-  const from = $(".stage").getBoundingClientRect(),
-    target = $(".handoff>div:last-child .cut"),
-    end = target.getBoundingClientRect();
-  const dy = end.top + end.height / 2 - from.top - from.height / 2;
-  const k =
-    reduced.matches || slide !== 0
-      ? 0
-      : Math.min(
-          1,
-          Math.max(
-            0,
-            (scrollY -
-              Math.max(
-                0,
-                from.top + scrollY + from.height / 2 - innerHeight * 0.55,
-              )) /
-              Math.max(1, dy - innerHeight * 0.14),
-          ),
-        );
-  const progress = k;
-  const lateral = innerWidth <= 700 ? Math.min(1, k * 2.5) : k;
-  const dx = end.left + end.width / 2 - from.left - from.width / 2;
+  const cover = $(".cover");
+  if (!cover) return;
+  const stage = $(".press");
+  const width = stage.clientWidth,
+    height = stage.clientHeight;
+  const narrow = width < 740;
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const smooth = (x) => {
+    const u = clamp(x);
+    return u * u * (3 - 2 * u);
+  };
+  const p = reduced.matches
+    ? 0
+    : clamp(
+        -cover.getBoundingClientRect().top /
+          Math.max(1, cover.offsetHeight - height),
+      );
+  const leave = smooth(p / 0.38),
+    reveal = smooth((p - 0.18) / 0.45),
+    finish = smooth((p - 0.5) / 0.43);
+  const drape = Math.sin(Math.PI * p);
+  const base = $("#turn").offsetWidth;
+  const vars = {
+    leave,
+    reveal,
+    finish,
+    progress: p,
+    beat: Math.sin(Math.PI * smooth((p - 0.18) / 0.56)),
+  };
+  for (const [k, v] of Object.entries(vars))
+    stage.style.setProperty("--" + k, v);
 
-  const scale = target.offsetWidth / turn.offsetWidth;
-  turn.style.transform =
-    "translate3d(" +
-    lateral * dx +
-    "px," +
-    progress * dy +
-    "px,0) rotate(" +
-    (-10 + progress * 12 + Math.sin(progress * Math.PI) * 20) +
-    "deg) scale(" +
-    (1 - lateral * (1 - scale)) +
-    ")";
-  target.style.opacity = k > 0 && k < 1 ? 0 : 1;
-  turn.style.opacity = k === 1 ? 0 : 1;
-  $(".guide").style.setProperty("--phase", Math.min(1, scrollY / 450));
+  const target =
+    Math.min(width * (narrow ? 0.281 : 0.256), height * 0.343) / base;
+  function place(id, x, y, r, size, spin = 0) {
+    $(id).style.transform =
+      "translate3d(" +
+      x * width +
+      "px," +
+      y * height +
+      "px,0) perspective(1100px) rotateY(" +
+      spin +
+      "deg) rotate(" +
+      r +
+      "deg) scale(" +
+      size +
+      ")";
+  }
+  const spread = narrow ? 0.32 : 0.294;
+  const dx = narrow ? 0.255 : 0.215;
+  const y = narrow ? -0.028 : 0.012;
+  place(
+    "#hood",
+    -dx * reveal - (spread - dx) * finish,
+    0.125 * reveal - 0.11 * finish + y * finish,
+    -33 * reveal + 26 * finish,
+    0.54 + 0.19 * reveal + (target - 0.73) * finish,
+    -24 * drape,
+  );
+  place(
+    "#knit",
+    dx * reveal * (1 - finish),
+    -0.045 * reveal + 0.06 * finish + y * finish,
+    28 * reveal - 25 * finish,
+    0.56 + 0.17 * reveal + (target - 0.73) * finish,
+    30 * drape,
+  );
+  place(
+    "#turn",
+    spread * finish,
+    -0.024 + (narrow ? 0.07 : 0.02) * drape + (0.039 + y) * finish,
+    -9 + 28 * drape + 16 * finish,
+    1 - 0.27 * reveal + (target - 0.73) * finish,
+    38 * drape,
+  );
+  if (slide !== 0 && p > 0.11) {
+    slide = 0;
+    $("#turn").innerHTML = pic(0);
+    $(".label").innerHTML =
+      "<small>LOOK &nbsp; 01 / 05</small><b>Harbour jacket</b>";
+  }
+  $(".controls").inert = p > 0.16;
 }
 let frame;
 addEventListener(
@@ -542,7 +652,7 @@ $("#close").onclick = () => D.close();
 $("#help").onclick = () =>
   show(
     "How it works",
-    "<p>01 · Choose a piece to give in Closet. Only one can be active.</p><p>02 · Rate pieces on the rail. Any rating means you’d accept the trade. The matcher finds compatible circles across the room. In practice, rate the Harbour jacket to compare two possible routes.</p><p>03 · Reserve one circle for ten minutes. Every member must confirm. Anyone in it can cancel before completion.</p><p>Only practice mode lets you switch identities. In a local room each person uses a separate browser profile. No payments or shipping.</p>" +
+    "<p>01 · Choose a piece to give in Closet. Offer up to three and exchange one.</p><p>02 · Rate pieces on the rail. Ratings at or above your minimum qualify. The matcher finds compatible circles across the room. In practice, rate the Harbour jacket to compare two possible routes.</p><p>03 · Reserve one circle for ten minutes. Every member must confirm. Anyone in it can cancel before completion.</p><p>Only practice mode lets you switch identities. In a local room each person uses a separate browser profile. No payments or shipping.</p>" +
       (!S.who ? P("practice", "Start practice") : B("Rail", "Return to rail")),
   );
 document.addEventListener("submit", (e) => {
@@ -556,11 +666,24 @@ document.addEventListener("submit", (e) => {
       go("Circles"),
     );
   const body = { action, ...Object.fromEntries(data) };
-  if (action === "list") {
+  if (action === "policy") {
+    body.minimum = +body.minimum;
+    body.batch = data.has("batch");
+  }
+  if (action === "edit") body.id = +form.dataset.item;
+  if (action === "list" || action === "edit") {
     body.length = +body.length;
     body.chest = +body.chest;
   }
-  send(body, () => go(action === "list" ? "Closet" : "Rail"));
+  send(body, () =>
+    go(
+      action === "policy"
+        ? "Circles"
+        : action === "list" || action === "edit"
+          ? "Closet"
+          : "Rail",
+    ),
+  );
 });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]");
@@ -587,6 +710,7 @@ document.addEventListener("click", (e) => {
     case "prev":
       slide = (slide + (a === "next" ? 1 : 4)) % 5;
       $(".cover").outerHTML = hero();
+      $("#turn").classList.add("change");
       choreograph();
       $('[data-a="' + a + '"]').focus({ preventScroll: true });
       return;
@@ -610,6 +734,8 @@ document.addEventListener("click", (e) => {
       return send({ action: "leave" });
     case "closet":
       return go("Closet");
+    case "edit":
+      return list(item(+id));
     case "list":
       return list();
     case "offer":
@@ -624,9 +750,21 @@ document.addEventListener("click", (e) => {
     case "preview":
       return preview();
     case "ai":
-      return ai();
+      return probe();
     case "more":
       return more();
+    case "policy":
+      return show(
+        "Matching rules",
+        `<form data-form="policy"><label>My minimum acceptable rating<select name="minimum">${[1, 2, 3, 4, 5].map((n) => '<option value="' + n + '" ' + (S.minimum === n ? "selected" : "") + ">" + n + " / 5</option>").join("")}</select></label><p>Only pieces you have rated at or above this threshold can match. Existing ratings are kept.</p>${S.demo ? "Practice members allow group reservations." : '<label><input type="checkbox" name="batch" ' + (S.batch ? "checked" : "") + "> Allow my offers to enter group reservations. Each person must still confirm.</label>"}<button class="primary">Apply rules</button></form>`,
+      );
+    case "batch":
+      return show(
+        "Reserve together?",
+        `<p>Hold the recommended set of ${S.groupSizes.length} circles for ${S.count} people for ten minutes. Every participant has allowed group holds. Confirmations and cancellation are separate for each circle.</p>${P("batchGo", "Reserve all " + S.count + " places")}`,
+      );
+    case "batchGo":
+      return send({ action: "batch" }, () => go("Circles"));
     case "reserve":
       return send({ action: a, ids: S.choices[+id].ids }, () => go("Circles"));
     case "cancel":
