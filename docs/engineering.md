@@ -73,3 +73,18 @@ The fully connected case has 4,945,765 implicit conflicts. The test checks disjo
 `npm run durability` starts two local Node processes on temporary ports against one temporary database. Twelve separate cookie jars enter via the real HTTP server and offer garments. Twelve same-revision coordinated reservations compete for four triangles. Exactly one succeeds. The test races duplicate last votes, a final vote against cancellation, and checks an independent cancellation, a server restart and every member’s resulting ownership and private terminal event.
 
 `npm run durability -- --expiry-rounds 1` additionally waits through a production ten-minute deadline. Both servers restart during a hold. Every twenty seconds the test checks membership revisions from both processes until near expiry. A final late vote must receive HTTP 409, and all three participants must retain their garments. Use 18 rounds for a three-hour soak. No provider account, uploaded photos, system clock edits or shortened expiry intervals are used.
+
+## Browser and presentation checks
+
+The 3.0 release was opened through `npm start` using Node 24.24 and a temporary SQLite file. After the Chromium journeys, the server was stopped and started again on that file. Three isolated browser profiles created, edited, rated and exchanged synthetic garments. The tests also exercised a revoked invitation, a replaced key while another profile had its private journal open, login recovery, keyboard controls, reduced motion, filters and an unavailable provider. A pixel check compared all eight template alpha masks with the original catalog silhouettes. The automated axe audit found no violations of its WCAG 2.0 A/AA and 2.1 AA tags in 16 snapshots. Manual assistive-technology and real-device tests remain outstanding.
+
+The earlier fade allowed two headlines to overlap while pausing the scroll. The revised poses bring one solid garment forward before the other exits. The next headline replaces the old one on the same beat. [cadence.py](../cadence.py) checks for exactly one visible chapter and hit-tests both actions throughout 90 animation frames at each viewport. Three consecutive runs after restart passed the controls and headline checks.
+
+| Chromium viewport | Median frame interval, ms | p95 range, ms | Minimum action clearance at bottom, px |
+|---|---:|---:|---:|
+| 1440 × 900 | 50.0 | 99.9–166.6 | 97 |
+| 768 × 1024 | 33.3–33.4 | 83.2–83.3 | 61 |
+| 390 × 844 | 16.7 | 33.3–66.7 | 50 |
+| 320 × 640 | 16.7 | 16.7–33.3 | 36 |
+
+These are requestAnimationFrame intervals on a shared cloud host with GPU acceleration disabled. Large frames sometimes stuttered. A diagnostic run hiding the outer fabric strip shortened desktop frame intervals but removed the material close-up. Testing alternative colour blends did not reliably preserve both appearance and speed. The full texture is retained. The private walkthrough uses real browser frames at controlled scroll positions for its opening sequence, followed by a recording of the local application and a simulation chart. Its playback cadence is editorial.

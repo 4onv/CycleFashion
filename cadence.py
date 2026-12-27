@@ -12,10 +12,13 @@ with sync_playwright() as pw:
     const end=cover.clientHeight-stage.clientHeight;
     const run=()=>new Promise(r=>requestAnimationFrame(r));
     let prev=await run(), bottom=innerHeight, visible=true;
+    const chapters=stage.querySelectorAll('.chapter');
     const buttons=stage.querySelectorAll('.cta button');
     for(let i=1;i<=90;i++){
       scrollTo(0, end*i/90);
       const now=await run(); frames.push(now-prev);prev=now;
+      const visibleHeadlines=[...chapters].filter(n=>Number(n.style.opacity)>0);
+      visible=visible && visibleHeadlines.length===1 && Number(visibleHeadlines[0].style.opacity)>=0.84;
       for(const btn of buttons){
         const box=btn.getBoundingClientRect();
         bottom=Math.min(bottom, innerHeight-box.bottom);

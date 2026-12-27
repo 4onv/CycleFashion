@@ -941,11 +941,14 @@ function choreograph() {
   ["#turn", "#knit", "#hood"].forEach((sel, i) => {
     const src = poses[i][j],
       dest = poses[i][j + 1];
+    // The incoming piece reaches centre before the outgoing one leaves.
+    // Preserve solid fabric through the crossing instead of fading both away.
+    const cross = t + (dest[5] - src[5]) * 0.17 * peak;
     const [x, y, s, deg, spin, opacity] = src.map((v, k) =>
-      blend(v, dest[k], t),
+      blend(v, dest[k], cross),
     );
     const piece = $(sel);
-    piece.style.opacity = opacity;
+    piece.style.opacity = ease(opacity / 0.53);
     const sway = peak * (i === 0 ? 11 : -10);
     piece.style.transform =
       "translate3d(" +
@@ -962,8 +965,10 @@ function choreograph() {
   });
   stage.querySelectorAll(".chapter").forEach((el, i) => {
     const d = i - j - t;
-    el.style.opacity = 1 - ease((Math.abs(d) - 0.32) / 0.24);
-    el.style.transform = "translate3d(0," + d * height * 0.075 + "px,0)";
+    // Cut the headline on the beat. Stopping mid-scroll must leave one readable chapter.
+    el.style.opacity = i === Math.round(j + t) ? 1 - 0.15 * peak : 0;
+    el.style.transform =
+      "translate3d(0," + Math.sin(d * 2 * Math.PI) * height * 0.016 + "px,0)";
   });
   stage
     .querySelectorAll(".sky>div")
