@@ -643,7 +643,7 @@ button:disabled {
 .ending {
   top: 8%;
   text-align: center;
-  opacity: var(--finish);
+  opacity: var(--title, 0);
   transform: translateY(calc(45px - 45px * var(--finish)));
 }
 .ending h2 {
@@ -699,8 +699,8 @@ button:disabled {
   grid-template-columns: repeat(3, 1fr);
   text-align: center;
   font: normal min(2.6vw, 5vh) Georgia;
-  opacity: var(--finish);
-  transform: translateY(calc(24px - 24px * var(--finish)));
+  opacity: var(--settle, 0);
+  transform: translateY(calc(18px - 18px * var(--settle, 0)));
 }
 .credits small {
   color: #ffd395;
@@ -759,7 +759,7 @@ button:disabled {
   justify-self: end;
   display: flex;
   gap: 8px;
-  opacity: calc(1 - var(--leave));
+  opacity: clamp(0, calc(1.5 - var(--leave) * 2.2), 1);
 }
 .controls button {
   border: 1px solid #f9dfa4;
@@ -942,8 +942,8 @@ button:disabled {
 #turn .cut {
   animation: none;
 }
-#turn.change .cut {
-  animation: unfold 0.45s both;
+#turn.change > .cut {
+  animation: unfold 0.45s backwards;
 }
 .press .folio {
   top: 13%;
@@ -1181,7 +1181,7 @@ button:disabled {
 }
 @media (prefers-reduced-motion: reduce) {
   .chain li:has(strong) strong,
-  #turn.change .cut {
+  #turn.change > .cut {
     animation: none;
   }
 }
@@ -1215,5 +1215,74 @@ button:disabled {
   }
   .press .folio {
     font-size: min(6vw, 9svh);
+  }
+}
+
+/* The selected look stays on the opening spread when the reader scrolls back. */
+#turn .featured {
+  position: absolute;
+  inset: 0;
+  opacity: var(--return, 0);
+}
+#turn .featured + .cut {
+  opacity: calc(1 - var(--return, 0));
+}
+.thread {
+  position: absolute;
+  left: 20.6%;
+  width: 58.8%;
+  height: 3.3%;
+  top: 76%;
+  color: #ffcf80;
+  pointer-events: none;
+  opacity: var(--settle, 0);
+}
+.thread path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--stitch, 0));
+  vector-effect: non-scaling-stroke;
+}
+@media (max-width: 739px) {
+  .thread {
+    top: 65%;
+    left: 18%;
+    width: 64%;
+  }
+}
+@media (max-height: 680px) and (min-width: 740px),
+  (prefers-reduced-motion: reduce) {
+  .thread {
+    display: none;
+  }
+}
+/* Keep the comparison and the actual recommendation on one spread. */
+@media (min-width: 950px) {
+  .explain[open]::details-content {
+    display: contents;
+  }
+  .explain[open] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 6%;
+  }
+  .explain summary {
+    grid-column: 1/-1;
+  }
+  .explain table {
+    grid-column: 1;
+    grid-row: 2/4;
+    align-self: center;
+  }
+  .explain p {
+    grid-column: 2;
+    margin: 0;
+  }
+  .explain button {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: start;
   }
 }

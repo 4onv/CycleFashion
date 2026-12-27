@@ -6,6 +6,8 @@ You want Maya’s jacket. She wants Leo’s knit. Leo wants your hoodie. CycleFa
 
 **HackTheFashion Global ’26 · Fashion for Everyone** · Local, persistent software for a small campus exchange. Live Clothsy generation and public judge access remain unverified. [Rules](https://hackthefashion-global-26.devpost.com/rules) · [Service updates](https://hackthefashion-global-26.devpost.com/updates)
 
+[Read the project abstract, judging guide and Clothsy readiness checklist](docs/judging.md)
+
 ![Waterloo showroom](docs/showroom.webp)
 
 ## Start in under a minute
@@ -41,6 +43,13 @@ The previous one-file illustration demo is preserved via `npm run bundle` → of
 Each member can offer three pieces simultaneously, but only one can trade in a round. Inventory beyond three active pieces stays private until an offer is paused. Editing a custom piece invalidates other members’ ratings for it. The Closet shows a template preview without requesting a photo.
 
 In **Circles → My minimum**, choose a threshold from 1–5. Below-threshold ratings are retained but excluded. Here members can opt into coordinated holds. Under **Compare the room plan**, a member in the selected plan can reserve every recommended circle together if at least two circles exist and every selected member opts in. Practice profiles allow this automatically. The server reserves the entire set in one transaction. Subsequent votes and cancellations are independent per circle.
+
+### Safeguards in 2.1.1
+
+- The browser attaches a session-specific view identifier to protect against stale tabs after another login. The server checks it before processing requests. The cookie authenticates the member. Browser tabs that support BroadcastChannel clear their view on logout, and closing a dialog removes its file input and key fields.
+- Each expiry detected by a late vote is saved before the vote is rejected. Another request cannot revive the hold by reading an earlier clock. Cancelling in a shared room defaults to removing the incoming rating so the same exchange cannot immediately be reserved again. Other eligible offers can still match. In practice the rating is retained by default so the rehearsal can be repeated.
+- A stale listing revision or changed actor blocks a try-on request. The server checks the room snapshot at request start. State may still change after processing begins.
+- A reverse scroll restores the previously selected garment. Controls hand off keyboard focus before becoming inert. The stitched line appears after the garments settle. The comparison now shows both scores beside their explanation on wide screens.
 
 ## What changed since the original build
 
@@ -109,11 +118,14 @@ For the optional browser suite, start the server without a provider key in one t
 python -m pip install playwright
 python -m playwright install chromium
 python smoke.py
+python cadence.py
 ```
 
-The script opens clean browser contexts. The final test run passed all 21 Node cases, three independent ownership checks and the browser consent and recovery scenarios. Axe reported no violations for its WCAG 2.0 and 2.1 A/AA rule tags on twelve snapshots. Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
+The script opens clean browser contexts. The final test run passed all 24 Node cases, three independent ownership checks and the browser consent and recovery scenarios. Axe reported no violations for its WCAG 2.0 and 2.1 A/AA rule tags on twelve snapshots. Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
 
 Chromium at 1440 × 900 and 390 × 900 covers search, filters, measurement comparison, keyboard confirmation, reduced motion, cancellation, reload and final ownership. A second scenario uses three isolated sessions, creates three listings and verifies each resulting closet. The provider failure test intercepts all upload traffic with a fixture and uses a logo as its dummy file. Automated checks cannot establish full WCAG conformance or guarantee real-device behavior.
+
+[Cadence probe](cadence.py) samples 90 scrolling animation frames per viewport in headless Chromium. It reports time through local image decoding, callback intervals and final text clearance. CPU load, caching and browser configuration influence these measurements. They do not measure GPU presentation or real phone performance.
 
 ## Art direction and credits
 

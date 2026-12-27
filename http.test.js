@@ -42,6 +42,34 @@ test("HTTP foundation: origin, cookie, race, private files and missing key", asy
   const data = await started.json();
   assert.equal(data.live, false);
   assert.equal(data.code, null);
+  assert.match(data.viewTag, /^[0-9a-f]{24}$/);
+  // Two sessions with the same alias, item IDs and room revision.
+  const old = cookie;
+  cookie = "";
+  const newer = await send({ action: "demo" });
+  cookie = newer.headers.get("set-cookie").split(";")[0];
+  const next = await newer.json();
+  assert.notEqual(next.viewTag, data.viewTag);
+  for (const action of ["rate", "leave"]) {
+    const blocked = await fetch(origin + "/api/room", {
+      method: "POST",
+      headers: { origin, cookie, "X-Cycle-View": data.viewTag },
+      body: JSON.stringify({
+        action,
+        as: "You",
+        id: 0,
+        score: 5,
+        version: data.version,
+      }),
+    });
+    assert.equal(blocked.status, 412);
+  }
+  const intact = await (
+    await fetch(origin + "/api/room", { headers: { cookie } })
+  ).json();
+  assert.equal(intact.version, next.version);
+  assert.deepEqual(intact.ratings, {});
+  cookie = old;
   assert.equal(
     (
       await fetch(origin + "/api/try", {

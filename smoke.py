@@ -169,11 +169,37 @@ with sync_playwright() as p:
         t.goto(base,wait_until='networkidle')
         t.evaluate('Promise.all(Array.from(document.images,img=>img.decode()))')
         for n,delta in enumerate([0,.73,1.26]):
-            t.evaluate('scrollTo(0,'+str(round(h*delta))+')')
+            if n==2:t.evaluate("()=>{const c=document.querySelector('.cover');scrollTo(0,c.offsetTop+c.offsetHeight-document.querySelector('.press').offsetHeight)}")
+            else:t.evaluate('scrollTo(0,'+str(round(h*delta))+')')
             t.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if shots:t.screenshot(path=str(Path(shots)/f'look-{w}-{n}.png'))
         t.close()
+    # Selecting a look, scrolling past its controls and reversing must preserve focus and choice.
+    shared=browser.new_context(viewport={'width':1280,'height':900})
+    t=shared.new_page()
+    t.set_default_timeout(6000)
+    t.goto(base,wait_until='networkidle')
+    t.locator('[data-a=next]').focus()
+    t.keyboard.press('Enter')
+    t.keyboard.press('PageDown')
+    ready(t,'[data-a=practice]:focus')
+    # Finish native smooth PageDown before issuing the reverse keystroke.
+    t.wait_for_timeout(650)
+    t.keyboard.press('Control+Home')
+    ready(t,'.controls:not([inert])')
+    assert 'Saffron' in t.inner_text('.label')
+    t.keyboard.press('Enter')
+    ready(t,'#measure')
+    shadow=t.context.new_page()
+    shadow.goto(base,wait_until='networkidle')
+    t.keyboard.press('Escape')
+    action(t,'room'); action(t,'leave'); action(t,'logout')
+    ready(shadow,'.cover')
+    assert not shadow.locator('#panel input').count()
+    t.close()
+    shadow.close()
+    shared.close()
     practice(1440)
     practice(390)
     multi()
@@ -182,4 +208,3 @@ with sync_playwright() as p:
 assert not errors, errors
 assert not audits,audits
 print('Browser journeys passed')
-

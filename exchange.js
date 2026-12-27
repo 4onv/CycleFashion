@@ -206,7 +206,13 @@ function mutate(room, who, b, now, ttl) {
         "Hold expired or closed. Check your history.",
       );
       if (b.action === "cancel") {
+        if (b.withdraw === true) {
+          const incoming =
+            r.items[(r.people.indexOf(who) + 1) % r.items.length];
+          delete room.ratings[who][incoming.id];
+        }
         r.status = "cancelled";
+        r.closed = now;
         break;
       }
       if (!r.yes.includes(who)) r.yes.push(who);
@@ -331,8 +337,19 @@ export function exchange(file = ":memory:", ttl = 600000) {
       for (const r of room.swaps)
         if (live(r) && r.until <= now) {
           r.status = "expired";
+          r.closed = r.until;
           dirty = true;
         }
+      // Expiry is a server event. Persist it even when the triggering vote is stale.
+      if (dirty && !start && b.action && b.action !== "switch") {
+        room.version++;
+        db.prepare("UPDATE rooms SET data=? WHERE code=?").run(
+          JSON.stringify(room),
+          code,
+        );
+        db.exec("COMMIT");
+        requireThat(false, "Hold expired. Review the refreshed exchange.");
+      }
       if (b.action === "join") {
         requireThat(
           !room.demo &&

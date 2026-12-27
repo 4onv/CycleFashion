@@ -45,7 +45,7 @@ function real() {
   for (const name of ["a", "b", "c", "d"]) act(name, "list", piece);
   for (const [index, id] of [11, 10, 13, 12].entries())
     act("abcd"[index], "rate", { id, score: 4 });
-  return { db, act, read };
+  return { db, act, read, tok };
 }
 test("opt-in joint reservation is atomic, independent cancellation and expiry boundaries", () => {
   const { db, act, read } = real();
@@ -100,5 +100,64 @@ test("account probe refuses missing or malformed credits and leaks no provider p
       return Response.json({ credits, scope: "key" });
     });
     assert.equal(result, credits === 2);
+  }
+});
+
+test("joint deadline rejects the final vote and durably expires both holds even if the clock moves back", () => {
+  const { db, act, read, tok } = real();
+  for (const m of "abcd") act(m, "policy", { minimum: 4, batch: true });
+  const held = act("a", "batch"),
+    { id, until } = held.swaps[0];
+  const vote = act("b", "confirm", { id });
+  assert.throws(
+    () =>
+      db.call(
+        tok.a,
+        { action: "confirm", id, as: "a", version: vote.version },
+        () => until,
+      ),
+    /expired/,
+  );
+  for (const m of "abcd") {
+    const snapshot = db.call(tok[m], {}, () => until - 1).state;
+    assert.equal(snapshot.swaps[0].status, "expired");
+    assert.equal(snapshot.swaps[0].closed, until);
+    assert.equal(snapshot.version, vote.version + 1);
+    assert.equal(snapshot.busy, false);
+    assert.equal(snapshot.items.find((x) => x.id === 10).owner, "a");
+  }
+  assert.equal(read("c").count, 4);
+  db.close();
+});
+test("cancelling with withdrawal blocks an immediate re-hold and retains unrelated preferences", () => {
+  const { db, act, read } = real();
+  act("b", "rate", { id: 12, score: 3 });
+  const { id } = act("a", "reserve", { ids: [10, 11] }).swaps[0];
+  const state = act("b", "cancel", { id, withdraw: true });
+  assert.deepEqual(state.ratings, { 12: 3 });
+  assert.equal(read("a").choices.length, 0);
+  assert.throws(() => act("a", "reserve", { ids: [10, 11] }), /changed/);
+  assert.equal(read("d").choices.length, 1);
+  db.close();
+});
+test("global floor is already limited elsewhere so the higher-sum residual packing must win", () => {
+  const xs = [..."abcdef"].map((owner, id) => ({ id, owner }));
+  const ratings = {
+    a: { 1: 1 },
+    b: { 0: 5 },
+    c: { 3: 3, 4: 2 },
+    d: { 2: 3, 5: 2 },
+    e: { 5: 3, 2: 5 },
+    f: { 4: 3, 3: 5 },
+  };
+  for (const order of [xs, [...xs].reverse()]) {
+    const { optimum: o, choices } = optimize(order, ratings, "a");
+    assert.deepEqual([o.count, o.floor, o.points], [6, 1, 20]);
+    assert.equal(choices[0].points, 20);
+    const veto = optimize(order, ratings, "a", { a: 2 });
+    assert.deepEqual(
+      [veto.optimum.count, veto.optimum.floor, veto.optimum.points],
+      [4, 3, 12],
+    );
   }
 });

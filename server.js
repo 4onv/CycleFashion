@@ -1,7 +1,16 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { exchange } from "./exchange.js";
 import { generate, hasCredit } from "./clothsy.js";
+// Non-secret tab binding. The HttpOnly cookie remains the sole credential.
+const tag = (token) =>
+  token
+    ? createHash("sha256")
+        .update("view/" + token)
+        .digest("hex")
+        .slice(0, 24)
+    : "";
 const port = Number(process.env.PORT || 4178),
   key = process.env.CLOTHSY_API_KEY;
 const bank = exchange(process.env.CYCLE_DB || "cycle.sqlite");
@@ -38,6 +47,11 @@ createServer(async (req, res) => {
     );
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  const binding = req.headers["x-cycle-view"];
+  if (binding !== undefined && binding !== tag(token))
+    return json(412, {
+      error: "Session replaced. Reload to open the current session.",
+    });
   try {
     if (req.method === "POST") {
       if (req.headers.origin !== "http://" + host)
@@ -62,6 +76,13 @@ createServer(async (req, res) => {
         busy = true;
         try {
           const form = await request.formData();
+          if (
+            form.get("version") !== String(state.version) ||
+            form.get("as") !== state.who
+          )
+            return json(409, {
+              error: "Room changed. Refresh before sending any image.",
+            });
           const x = state.items.find(
             (x) => x.id === Number(form.get("id")) && x.active,
           );
@@ -103,13 +124,18 @@ createServer(async (req, res) => {
       if (result.token) cookie(result.token, 604800);
       return json(200, {
         ...result.state,
+        viewTag: tag(result.token || token),
         recovery: result.recovery,
         live: !!key,
       });
     }
     if (req.url === "/api/room") {
       if (!token) return json(200, {});
-      return json(200, { ...bank.call(token).state, live: !!key });
+      return json(200, {
+        ...bank.call(token).state,
+        viewTag: tag(token),
+        live: !!key,
+      });
     }
     const file = req.url === "/" ? "show.html" : req.url.slice(1);
     if (req.method !== "GET" || !files.includes(file))

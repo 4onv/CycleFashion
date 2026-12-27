@@ -51,27 +51,48 @@ function go(t) {
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
+// Another tab may replace the shared session with an identical alias and revision.
+const binding = () => (S.viewTag ? { "X-Cycle-View": S.viewTag } : {});
+const sessions =
+  typeof BroadcastChannel === "function"
+    ? new BroadcastChannel("cycle-logout")
+    : null;
+if (sessions)
+  sessions.onmessage = (e) => {
+    if (S.viewTag && e.data === S.viewTag) accept({});
+  };
+D.addEventListener("close", () => {
+  if (!D.open) $("#panel").replaceChildren();
+});
 async function request(body) {
   const response = await fetch(
     "/api/room",
     body
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { ...binding(), "Content-Type": "application/json" },
           body: JSON.stringify({ version: S.version, as: S.who, ...body }),
         }
-      : {},
+      : { headers: binding() },
   );
+  if (response.status === 412) {
+    accept({});
+    throw Error("Session replaced in another tab. Reload to continue.");
+  }
   if (response.status === 401) return {};
   const state = await response.json();
   if (!response.ok) throw Error(state.error);
   return state;
 }
 function accept(s) {
-  S = s;
+  S = { ...s };
+  delete S.recovery;
   if (s.now) offset = s.now - Date.now();
   if (!s.who) {
     tab = "Rail";
+    filters = {};
+    selected = undefined;
+    $("#panel").replaceChildren();
     D.close();
   }
   draw();
@@ -80,7 +101,10 @@ async function send(body, next) {
   if (pending) return;
   pending = true;
   try {
+    const previous = S.viewTag;
     const s = await request(body);
+    if (previous && previous !== S.viewTag) return;
+    if (body?.action === "leave") sessions?.postMessage(previous);
     D.close();
     accept(s);
     if (!s.who) return;
@@ -150,7 +174,8 @@ function hero() {
  <h1 class="statement"><span>Pass</span> <i>it on.</i></h1>
  <div class="folio"><span>One jacket.</span><i>Two more pieces.</i></div>
  <div class="ending"><h2>One <i>circle.</i></h2><p>You want Maya’s denim. She wants Leo’s knit. Leo wants your hoodie.</p></div>
- <div class="garments" aria-hidden="true"><div id="hood">${pic(8)}</div><div id="knit">${pic(1)}</div><div id="turn">${pic(n)}</div></div>
+ <div class="garments" aria-hidden="true"><div id="hood">${pic(8)}</div><div id="knit">${pic(1)}</div><div id="turn">${n ? '<div class="featured">' + pic(0) + "</div>" : ""}${pic(n)}</div></div>
+ <svg class="thread" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M5 9 C150 53 313 -12 487 17 Q500 21 513 17 C687 -12 850 53 995 9"/><g fill="currentColor"><circle cx="5" cy="9" r="4"/><circle cx="500" cy="19" r="4"/><circle cx="995" cy="9" r="4"/></g></svg>
  <div class="credits">${["You → Leo", "Leo → Maya", "Maya → You"].map((x, i) => `<span><small>0${i + 1}</small> ${x}</span>`).join("")}</div>
  <div class="label" aria-live="polite"><small>LOOK &nbsp; 0${slide + 1} / 05</small><b>${name}</b></div>
  <div class="deck"><div class="blurb">Give a piece. Find a favourite.<br>Swap with two, three or four people.</div>
@@ -351,7 +376,11 @@ async function probe() {
   );
   const panel = $("#panel").firstChild;
   try {
-    const r = await fetch("/api/credits", { method: "POST", body: "{}" });
+    const r = await fetch("/api/credits", {
+      method: "POST",
+      headers: binding(),
+      body: "{}",
+    });
     if (!r.ok) throw Error("Offline");
     const { ready } = await r.json();
     if (panel.isConnected && D.open && previous === selected) {
@@ -412,9 +441,15 @@ async function generate(data, form) {
     } else ctx.drawImage(im, 20, 20, 860, 860);
     data.set("garment", await new Promise((r) => can.toBlob(r)), "item.png");
     data.set("id", x.id);
+    data.set("version", S.version);
+    data.set("as", S.who);
     if (!output.isConnected || !D.open) return;
     output.textContent = "Waiting for Clothsy…";
-    const r = await fetch("/api/try", { method: "POST", body: data });
+    const r = await fetch("/api/try", {
+      method: "POST",
+      headers: binding(),
+      body: data,
+    });
     const result = await r.json();
     if (!r.ok) throw Error(result.error);
     if (!output.isConnected || !D.open) return;
@@ -558,13 +593,17 @@ function choreograph() {
     reveal,
     finish,
     progress: p,
-    beat: Math.sin(Math.PI * smooth((p - 0.18) / 0.56)),
+    beat: Math.sin(Math.PI * smooth((p - 0.18) / 0.455)),
+    settle: smooth((p - 0.745) / 0.2),
+    stitch: smooth((p - 0.79) / 0.205),
+    return: smooth((p - 0.05) / 0.225),
+    title: smooth((p - 0.625) / 0.245),
   };
   for (const [k, v] of Object.entries(vars))
     stage.style.setProperty("--" + k, v);
 
   const target =
-    Math.min(width * (narrow ? 0.281 : 0.256), height * 0.343) / base;
+    Math.min(width * (narrow ? 0.281 : 0.256), height * 0.317) / base;
   function place(id, x, y, r, size, spin = 0) {
     $(id).style.transform =
       "translate3d(" +
@@ -581,7 +620,7 @@ function choreograph() {
   }
   const spread = narrow ? 0.32 : 0.294;
   const dx = narrow ? 0.255 : 0.215;
-  const y = narrow ? -0.028 : 0.012;
+  const y = narrow ? -0.028 : -0.005;
   place(
     "#hood",
     -dx * reveal - (spread - dx) * finish,
@@ -606,13 +645,11 @@ function choreograph() {
     1 - 0.27 * reveal + (target - 0.73) * finish,
     38 * drape,
   );
-  if (slide !== 0 && p > 0.11) {
-    slide = 0;
-    $("#turn").innerHTML = pic(0);
-    $(".label").innerHTML =
-      "<small>LOOK &nbsp; 01 / 05</small><b>Harbour jacket</b>";
-  }
-  $(".controls").inert = p > 0.16;
+  const controls = $(".controls");
+  // Move focus before the controls fade. Keep the user's garment on reverse scroll.
+  if (p > 0.24 && controls.contains(document.activeElement))
+    $(".cta .primary").focus({ preventScroll: true });
+  controls.inert = p > 0.24;
 }
 let frame;
 addEventListener(
@@ -768,9 +805,18 @@ document.addEventListener("click", (e) => {
     case "reserve":
       return send({ action: a, ids: S.choices[+id].ids }, () => go("Circles"));
     case "cancel":
-      return show("Release all pieces?", P("release", "Cancel this hold", id));
+      return show(
+        "Release all pieces?",
+        '<p>Everyone in this circle keeps their piece. Any other circles stay reserved.</p><label><input type="checkbox" id="withdraw" ' +
+          (S.demo ? "" : "checked") +
+          "> Remove my rating for the incoming piece so this swap cannot be reserved again.</label>" +
+          P("release", "Cancel this hold", id),
+      );
     case "release":
-      return send({ action: "cancel", id }, () => go("History"));
+      return send(
+        { action: "cancel", id, withdraw: $("#withdraw").checked },
+        () => go("History"),
+      );
     case "confirm":
       return send({ action: a, id }, () => {
         if (!S.busy) {
