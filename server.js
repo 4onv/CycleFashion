@@ -121,11 +121,31 @@ createServer(async (req, res) => {
             return json(409, {
               error: "Room changed before upload. No photo sent to Clothsy.",
             });
-          const url = await generate(form, key, fetch, undefined, {
-            name: x.style,
-            category: x.category,
-            id: x.id,
-          });
+          // Up to and including launch, require the exact scene the
+          // member reviewed. Once launched, allow unrelated room updates
+          // but never release a private provider URL to a revoked session.
+          function authorize(path) {
+            const current = bank.previewSession(token);
+            if (
+              current.who !== state.who ||
+              ((path === "tryons" || path === "images") &&
+                state.version !== current.version)
+            )
+              throw Error("Preview authorization changed");
+          }
+          const url = await generate(
+            form,
+            key,
+            fetch,
+            undefined,
+            {
+              name: x.style,
+              category: x.category,
+              id: x.id,
+            },
+            authorize,
+          );
+          authorize("result");
           return json(200, { url });
         } catch (e) {
           return json(502, {

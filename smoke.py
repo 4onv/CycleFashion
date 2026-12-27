@@ -99,6 +99,8 @@ def practice(w):
     ready(t,'#rate')
     t.locator('#rate').press('End')
     assert '1 possible' in t.inner_text('#estimate')
+    assert t.locator('.receipt').evaluate("""e=>e.offsetHeight < innerHeight/2 &&
+        Math.abs(e.offsetWidth-e.parentElement.clientWidth)<2""")
     audit(t,'complete'+str(w))
     t.reload(wait_until='networkidle')
     action(t,'Closet')

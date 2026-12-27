@@ -121,3 +121,45 @@ Each round involved 12 distinct test members and four three-person circles. Of 1
 The separate [browser check](../hold_browser.py) used three isolated profiles and loopback HTTP. The 390 × 844 viewport used reduced motion. Two members voted. The first member saw the other vote without manually reloading. The hold elapsed after ten real minutes and every original owner still held their piece after reloading. The test reserved the triangle again, confirmed via the keyboard and checked all three new owners after reload. All five decision-state snapshots passed the selected axe rules. The reservation control, terms, live roster, countdown and confirmation actions precede the garment display. Live updates are polled while the tab is visible. A stale vote remains subject to the server’s membership, version and deadline checks.
 
 The unique triangle has one possible circle and both strategies match all three people. The result is a tie. In the practice room the joint plan instead matches six versus five with the shortest loops first. The comparison is based on the current room. The UI distinguishes additional coverage, an improved minimum at equal coverage, a higher total after the first two criteria tie, and an equal score.
+
+## Reproducing the six-person handoff
+
+Start a clean local server with no provider key, then run `python handoff_browser.py` using the Chromium setup in the README. The test uses real loopback requests in separate cookie jars for fixture setup. The browser opens Circles and carries out the decisions. All names and pieces are fictional.
+
+| Member | Offered piece | Eligible incoming ratings |
+|---|---|---|
+| Ada | Mulberry fleece | Both of Bo’s stripes at 4 |
+| Bo | Sunset stripe and Night stripe | Ada’s fleece at 5 and Cia’s coat at 4 |
+| Cia | Lake chore coat | Dev’s varsity at 5 |
+| Dev | Pine varsity | Ada’s fleece at 5 |
+| Eve | Oat cardigan | Finn’s rugby at 5 |
+| Finn | Berry rugby | Eve’s cardigan at 5 |
+
+Everyone sets a 4/5 minimum and opts into coordinated holds. Ada’s 3 for the varsity is ineligible. Her two equal ratings for Bo resolve to the earlier Sunset stripe. Choosing Ada and Bo directly leaves Cia and Dev stranded. With Eve and Finn, that matches four people at a floor of 4 for 19 points. The joint solution matches six at the same floor for 28 points. The four-way flow of garments is Bo → Ada → Dev → Cia → Bo. The other pair can decide independently.
+
+The test leaves a settings dialog open in one guest profile and puts focus on a reserve button in another. The hold must appear without stealing a confirmation, interrupting the dialog or losing the guest’s handoff selection when votes arrive. After three votes the pair cancels. Cia then completes the four-way transfer. The test checks the resulting closets after reload, the unused second stripe and the scope of each profile’s receipts. HTTP 409 remains possible for simultaneous writes. Review fresh terms before acting again.
+
+### What each proposed hold means
+
+A proposal fixes one directed loop. The score for that option includes the **best compatible continuation** under the fixed loop’s rating floor. The server sends the remaining sizes as `otherSizes`, without the other participants’ names or ratings. A single hold does not reserve those remaining places. Future choices and revisions can change the continuation. Even with no changes, solving a separate subsequent round can prefer a higher floor over more points once the first loop has been removed.
+
+[The independent check](../alternatives.test.js) tries each eligible incoming item and the option to sit out, rejects repeated donors and requires that the active donors equal the recipients. It rejects cycles longer than four. It then groups **complete assignments** by every rotation of each constituent garment cycle. For seed 96126 across 72 rooms of four to six people and one to three offers each, all 360 viewer projections agreed on the objective, eligible owner sequences and highest-rated item with the lowest ID on ties. All 3,524 proposed loops agreed on the forced score and a feasible set of remaining circle sizes. Of these, 1,568 had a nonempty continuation. Seven member views had options but no place in the selected plan. These are simulated tests of correctness, separate from the coverage benchmark.
+
+### Offline provider boundary
+
+`npm run test:clothsy` runs the HTTP and adapter fixture tests. A child process replaces outbound fetch before importing the server. The only multipart images in the test are copies of the project logo. One test pauses a successful fixture poll, signs the member out over loopback and then delivers the fixture response. The local server suppresses the result URL. Other checks cover authorization changes between uploads, duplicated image identifiers, malformed URLs, job mismatches, bounded polling and an uncertain launch. Session checks happen before each provider request and before the result leaves the server. The reviewed revision must still match before upload and launch. After launch other members can continue to use the room. A request already in flight cannot be recalled. Fixtures cannot establish provider availability, latency, credit accounting or try-on quality.
+
+### Browser and server checks on this revision
+
+On December 27, 2026, all 37 Node tests passed. The separate 181-request SQLite durability test exercised simultaneous writers, independent decisions and restart. The historical 18-round expiry soak above was not repeated. The standard browser suite and the new six-member flow passed against `npm start` without credentials. Axe-core 4.14.1 reported no violations of the selected WCAG 2.0 A/AA and 2.1 AA rules across 16 standard and 10 additional snapshots. This is limited automated coverage. No hardware phone, screen reader or live Clothsy test was available.
+
+The initial review found that reduced motion removed four chapters, short viewports clipped the actions, and a legacy fixed aspect ratio inflated the desktop ownership receipt. The revised chapter controls and action hit targets were checked at 1366 × 768 and 375 × 667 with scrolling, and at 390 × 844, 844 × 390, 320 × 568 and 667 × 375 with reduced motion. Arrow keys, Home and End work within the story controls. The receipt now follows its contents. The six-member test also checks that a selected garment retains keyboard focus as votes arrive.
+
+The final headless Chromium probe decoded all three opening assets and sampled 90 animation callbacks at each size. Both actions stayed reachable with exactly one visible chapter across the 360 samples. Desktop software rendering still stutters, especially under concurrent load. The 39-second silent product clip uses snapshots of the running software at controlled scroll positions with editorial holds. Its 24 fps playback is independent of the interactive timings below.
+
+| Viewport | Decode, ms | Median / p95 interval, ms | Minimum action clearance, px |
+|---|---:|---:|---:|
+| 1440 × 900 | 534 | 50.0 / 133.2 | 97 |
+| 390 × 844 | 845 | 16.7 / 66.7 | 65 |
+| 768 × 1024 | 1449 | 33.4 / 100.0 | 79 |
+| 320 × 640 | 444 | 16.7 / 33.3 | 58 |

@@ -199,3 +199,131 @@ test("real multipart endpoint rejects stale and ambiguous forms and sends only t
   assert.equal(throttled.status, 429);
   assert(Number(throttled.headers.get("Retry-After")) > 0);
 });
+
+test("offline fixture stops between uploads, before launch and on revocation during polling", async () => {
+  for (const before of [0, 1, 2, 3, 4]) {
+    const calls = [];
+    const queue = [
+      ...initial(),
+      { id: "task", status: "pending" },
+      {
+        id: "task",
+        status: "success",
+        resultUrl: "https://example.invalid/fixture",
+      },
+    ];
+    await assert.rejects(
+      generate(
+        mockForm(),
+        "fixture",
+        responses(queue, calls),
+        async () => {},
+        undefined,
+        (path) => {
+          assert.equal(
+            path,
+            ["images", "images", "tryons", "tryons/task", "tryons/task"][
+              calls.length
+            ],
+          );
+          if (calls.length === before) throw Error("Permission changed");
+        },
+      ),
+      /Permission changed/,
+    );
+    assert.equal(calls.length, before);
+  }
+});
+test("offline fixture cannot launch a duplicated image pair or follow a malformed result URL", async () => {
+  for (const id of ["img_a", " img_b", null, 42]) {
+    const calls = [];
+    await assert.rejects(
+      generate(
+        mockForm(),
+        "fixture",
+        responses([{ id: "img_a" }, { id }], calls),
+        async () => {},
+      ),
+      /Upload failed/,
+    );
+    assert.equal(calls.length, 2);
+  }
+  for (const resultUrl of [
+    "https:example.invalid/test",
+    "https://example.invalid/ x",
+    "https://example.invalid/\\other",
+  ]) {
+    await assert.rejects(
+      generate(
+        mockForm(),
+        "fixture",
+        responses([...initial(), { id: "task", status: "success", resultUrl }]),
+        async () => {},
+      ),
+      /Invalid result/,
+    );
+  }
+});
+
+test("signing out while the final fixture poll is in flight suppresses its result URL", async (t) => {
+  const listener = createServer();
+  listener.listen(0, "127.0.0.1");
+  await once(listener, "listening");
+  const port = listener.address().port;
+  await new Promise((done) => listener.close(done));
+  // No outbound network. The parent controls when the last fixture resolves.
+  const stub = `
+ let uploads=0;
+ globalThis.fetch=async (url)=>{
+  if(url.endsWith("/account"))return Response.json({scope:"key",credits:1});
+  if(url.endsWith("/images"))return Response.json({id:"fake_"+(++uploads)});
+  if(url.endsWith("/tryons"))return Response.json({id:"fixture"});
+  if(url.endsWith("/tryons/fixture")){
+   await new Promise(done=>{process.once("message",done);process.send("polling")});
+   return Response.json({id:"fixture",status:"success",resultUrl:"https://example.invalid/revoked"});
+  }
+  throw Error("Unexpected fixture");
+ };
+ await import("./server.js");`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", stub], {
+    stdio: ["ignore", "pipe", "pipe", "ipc"],
+    env: {
+      ...process.env,
+      PORT: String(port),
+      CYCLE_DB: ":memory:",
+      CLOTHSY_API_KEY: "LOCAL_FIXTURE_ONLY",
+    },
+  });
+  t.after(() => child.kill());
+  const signal = AbortSignal.timeout(30000);
+  await once(child.stdout, "data", { signal });
+  const origin = "http://127.0.0.1:" + port;
+  const headers = { origin };
+  const send = (action) =>
+    fetch(origin + "/api/room", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ action }),
+      signal,
+    });
+  const start = await send("demo");
+  headers.cookie = start.headers.get("set-cookie").split(";")[0];
+  const state = await start.json();
+  headers["X-Cycle-View"] = state.viewTag;
+  const body = mockForm();
+  body.set("as", state.who);
+  body.set("version", String(state.version));
+  const polled = once(child, "message", { signal });
+  const result = fetch(origin + "/api/try", {
+    method: "POST",
+    headers,
+    body,
+    signal,
+  });
+  assert.equal((await polled)[0], "polling");
+  assert.equal((await send("leave")).status, 200);
+  child.send("finish");
+  const res = await result;
+  assert.equal(res.status, 502);
+  assert.doesNotMatch(await res.text(), /example\.invalid|revoked/);
+});

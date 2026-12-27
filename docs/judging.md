@@ -18,11 +18,17 @@ The application uses browser JavaScript, CSS, Node.js and SQLite. Its server-sid
 
 1. Use Node 24+ and run `npm start` at the [repository root](https://github.com/4onv/CycleFashion). Open http://127.0.0.1:4178 and choose **Try a three-way swap**.
 2. Enter 100 cm for a reference jacket. Inspect the illustration, then rate Harbour 5/5. The Leo route protects a 3/5 floor. The alternative through Nia drops it to 2/5.
-3. Compare the room plan. Direct-first serves five at a 4/5 minimum. The joint plan serves six at 3/5. Coverage takes priority within each member’s minimum. Reserve both circles, confirm as You, Maya and Leo in practice and inspect the new closets. The second circle stays independent.
+3. Compare the room plan. Direct-first serves five at a 4/5 minimum. The joint plan serves six at 3/5. Coverage takes priority within each member’s minimum. Open the group ticket. Point out that you give the plum hoodie to Leo and receive the Harbour jacket from Maya. Reserve both circles, confirm as You, Maya and Leo in practice and inspect the new closets. The second circle stays independent.
 4. Run `npm test` and `npm run benchmark`. The seeded comparison uses 4–6 owners, 1–3 offers each, 60% independent rating probability for other owners’ items, integer ratings 1–5 and personal floors 1–4. Seed 24680 fixes the sample. Greedy takes the shortest loops first, then higher minimum and sum. The relative change is (780 − 585) / 585. This is a comparison to one baseline on simulated preferences.
 
 5. For separate memberships, use three browser profiles on one computer. The host creates a room and generates a fresh single-use invitation for each guest. Save the private credentials off camera. Add three template-based garments and rate them cyclically. Each profile can confirm its own part. After the last vote, refresh the closets and compare the short receipt in History with the private activity log.
 6. Run `npm run sensitivity` and `npm run durability` for the paired density comparison and a two-process reservation race across a real SQLite file. [See the experimental setup and limits](engineering.md).
+
+## A harder question for the demo
+
+**Does a reservation force everyone in the projection to swap?** A projection describes what can still fit. A single reservation only holds the displayed circle. A group reservation requires opt-in and creates separate holds in one transaction. Every member still has a vote. [A six-profile browser rehearsal](engineering.md#reproducing-the-six-person-handoff) shows a pair cancelling while four other members finish. The pair retain their pieces and the fourth vote transfers exactly four items.
+
+**What is Clothsy doing on screen?** The current style study is a local illustration. No person photo is requested offline. The server adapter checks credits, accepts two images with explicit consent, launches once and polls the matching job. The tests use fixtures only. Run `npm run test:clothsy` for that evidence. The next gate is official access and explicit authorization to test a generation. Do not describe an illustration or a fixture response as a live result.
 
 ## Sponsor readiness
 

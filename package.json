@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
+    "test:clothsy": "node --test provider.test.js http.test.js",
     "benchmark": "node benchmark.js",
     "bundle": "node bundle.js",
     "durability": "node durability.js",

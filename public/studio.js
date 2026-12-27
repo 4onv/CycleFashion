@@ -6,6 +6,7 @@ const $ = (s) => document.querySelector(s),
 let S = {},
   tab = "Rail",
   slide = 0,
+  manualChapter = 0,
   selected,
   filters = {},
   pending = false,
@@ -49,6 +50,7 @@ function show(title, html) {
 function go(t) {
   D.close();
   tab = t;
+  manualChapter = 0;
   filters = {};
   draw();
   main.focus({ preventScroll: true });
@@ -65,7 +67,10 @@ if (sessions)
     if (S.viewTag && e.data === S.viewTag) accept({});
   };
 D.addEventListener("close", () => {
-  if (!D.open) $("#panel").replaceChildren();
+  if (!D.open) {
+    $("#panel").replaceChildren();
+    if (S.who && tab === "Circles") checkMembership();
+  }
 });
 async function request(body, path = "/api/room") {
   const response = await fetch(
@@ -93,6 +98,7 @@ function accept(s) {
   delete S.invitation;
   if (s.now) offset = s.now - Date.now();
   if (!s.who) {
+    manualChapter = 0;
     tab = "Rail";
     filters = {};
     selected = undefined;
@@ -273,7 +279,7 @@ function hero() {
   <div class="orbit" aria-hidden="true"></div>
   <div class="garments" aria-hidden="true"><div id="hood">${pic(8)}</div><div id="knit">${pic(1)}</div>
     <div id="turn">${n ? '<div class="featured">' + pic(0) + "</div>" : ""}${pic(n)}</div></div>
-  <div class="copydeck">
+  <div class="copydeck" id="chapters">
     <div class="chapter start"><small>Waterloo &nbsp; / &nbsp; Campus exchange</small>
     <h1>Pass <i>it on.</i></h1>
     <p>Swap clothes with 2–4 people.<span><br>Give a piece. Find a favourite.</span></p></div>
@@ -287,11 +293,15 @@ function hero() {
   <div class="label" aria-live="polite"><small>LOOK &nbsp; 0${slide + 1} / 05</small><b>${name}</b></div>
   <div class="controls"><button aria-label="Previous garment" data-a="prev">←</button><button aria-label="Next garment" data-a="next">→</button></div>
   <div class="cta">${P("practice", "Try a three-way swap →")}${B("create", "Create room")}</div>
-  <div class="runway-index" aria-hidden="true"><span>Scroll to swap ↓</span><b><i></i></b><span>03</span></div>
+  <div class="runway-index" role="group" aria-label="Swap story">
+    ${["Start", "Denim", "Stripes", "Fleece", "Circle"].map((label, i) => `<button type="button" data-a="chapter" data-id="${i}" aria-controls="chapters" aria-label="${label}, chapter ${i + 1} of 5">${label}</button>`).join("")}
+    <b aria-hidden="true"><i></i></b>
+  </div><div class="story-caption" role="status"></div>
  </div></section>`;
 }
 function draw() {
   renderId++;
+  flaggedVersion = undefined;
   $("nav").innerHTML = (
     S.who
       ? ["Rail", "Closet", "Circles", "History"]
@@ -613,7 +623,7 @@ function preview() {
   const x = selected;
   show(
     "Style study",
-    `<div class="model">${art(x, true)}</div><label>Model silhouette<select id="build"><option value="1">Regular</option><option value=".92">Narrow</option><option value="1.1">Broad</option></select></label><p>Illustration only. Details and proportions may vary. No photo processed.</p>${P("detail", "Back to piece", x.id)}`,
+    `<div class="model">${art(x, true)}</div><label>Model silhouette<select id="build"><option value="1">Regular</option><option value=".92">Narrow</option><option value="1.1">Broad</option></select></label><p>Offline demo · Local illustration, no Clothsy generation. Details and proportions may vary. No photo processed.</p>${P("detail", "Back to piece", x.id)}`,
   );
   $("#build").onchange = (e) =>
     ($(".model").innerHTML = art(x, true, +e.target.value));
@@ -829,7 +839,21 @@ function circles() {
  <table><thead><tr><th>Method</th><th>People</th><th>Lowest</th><th>Points</th></tr></thead><tbody><tr><th>Direct first</th><td>${S.greedy.count}</td><td>${S.greedy.floor}/5</td><td>${S.greedy.points}</td></tr><tr><th>Joint plan</th><td>${S.count}</td><td>${S.floor}/5</td><td>${S.points}</td></tr></tbody></table>
  <p>Direct first picks shorter loops before longer ones, even if that blocks other swaps. Ties favour a higher minimum rating, then a higher total. The joint plan maximizes the number of people, then the lowest rating, then the sum across everyone. Choosing another loop changes the best remaining plan.</p>
  <p>${S.groupSizes.length ? "Compatible circle sizes · " + S.groupSizes.join(" + ") + ". " : ""}A normal reservation holds one circle. Group holds require everyone selected to opt in.</p>${S.canBatch ? P("batch", "Reserve the joint plan →") : ""}</details>
+ ${choices.length && !choices.some((c) => c.recommended) ? "<p>The selected room plan leaves you out. You can still reserve one of the alternatives below. Each shows how that choice changes the room score.</p>" : ""}
  ${choices.length ? '<div id="choices"></div>' : "<p>" + (offer() ? "No closed path to your piece yet. Rate another piece, or switch your offer." : "Choose an active offer to close a loop.") + "</p>" + P(offer() ? "Rail" : "closet", offer() ? "Explore the rail" : "Choose an offer")}`;
+}
+function groupTicket() {
+  const c = S.choices.find((x) => x.recommended);
+  if (!S.canBatch || !c) return;
+  const xs = c.ids.map(item);
+  show(
+    "Reserve together?",
+    `
+  <div class="ticket"><small>Your circle · ${xs.length} people</small>
+  <div><span>Give</span><div><b>${esc(xs[0].name)}</b><br>to ${esc(xs.at(-1).owner)}</div>${pic(xs[0])}</div>
+  <div><span>Receive</span><div><b>${esc(xs[1].name)}</b><br>from ${esc(xs[1].owner)} · rated ${S.ratings[xs[1].id]}/5</div>${pic(xs[1])}</div></div>
+  <p>Hold ${S.count} places in ${S.groupSizes.length} circles (${S.groupSizes.join(" + ")}) for ten minutes. Everyone opted in to holds. Each circle needs all its own votes. If one expires or cancels, the others can still finish.</p>${P("batchGo", "Reserve all " + S.count + " places")}`,
+  );
 }
 function more() {
   const target = $("#choices");
@@ -842,18 +866,26 @@ function more() {
     const trade = c.recommended
       ? "Best available balance"
       : c.count < S.count
-        ? S.count - c.count + " fewer people matched"
+        ? S.count -
+          c.count +
+          (S.count - c.count === 1
+            ? " fewer person matched"
+            : " fewer people matched")
         : c.floor < S.floor
           ? "Minimum rating drops to " + c.floor + "/5"
           : c.points < S.points
-            ? S.points - c.points + " fewer total points"
+            ? S.points -
+              c.points +
+              (S.points - c.points === 1
+                ? " fewer point"
+                : " fewer total points")
             : "Same optimal score";
     target.insertAdjacentHTML(
       "beforeend",
       `<section class="proposal"><small>${c.recommended ? "RECOMMENDED" : "OPTION " + (i + 1)} &nbsp; / &nbsp; ${c.ids.length} PEOPLE</small>
    <div class="terms"><div><h2>Receive ${esc(xs[1].name)}</h2><p>Give <b>${esc(xs[0].name)}</b> to ${esc(xs.at(-1).owner)}. All ${c.ids.length} must confirm.</p></div>
     ${P("reserve", "Reserve for 10 minutes →", i)}</div>${handoff(xs)}
-   <p>${trade}. Excludes ${c.blocked} overlapping loop${c.blocked === 1 ? "" : "s"}. Room outcome · ${c.count} people, ${c.floor}/5 floor, ${c.points} total points.</p>
+   <p>${trade}. Excludes ${c.blocked} overlapping loop${c.blocked === 1 ? "" : "s"}. This hold covers ${xs.length} people.${c.otherSizes.length ? " Another " + (c.count - xs.length) + " could swap separately" + (c.otherSizes.length > 1 ? " (" + c.otherSizes.join(" + ") + ")" : "") + "." : ""} Projected room total · ${c.count} people, ${c.floor}/5 minimum, ${c.points} points.</p>
    </section>`,
     );
   }
@@ -890,7 +922,7 @@ function tick() {
   if (!secs && !pending && Date.now() > (tick.retry || 0)) {
     tick.retry = Date.now() + 5000;
     if (D.open && $("#withdraw")) D.close();
-    send();
+    if (!D.open) send();
   }
 }
 function motion() {
@@ -972,10 +1004,10 @@ function choreograph() {
   const width = stage.clientWidth,
     height = stage.clientHeight;
   const narrow = matchMedia(
-    "(max-width:759px),(max-aspect-ratio:20/21)",
+    "(max-width:559px),(max-width:759px) and (min-height:571px),(max-aspect-ratio:20/21)",
   ).matches;
   const p = reduced.matches
-    ? 0
+    ? manualChapter / 4
     : clamp(
         (head - cover.getBoundingClientRect().top) /
           Math.max(1, cover.offsetHeight - height),
@@ -1019,7 +1051,10 @@ function choreograph() {
   stage.querySelectorAll(".chapter").forEach((el, i) => {
     const d = i - j - t;
     // Cut the headline on the beat. Stopping mid-scroll must leave one readable chapter.
-    el.style.opacity = i === Math.round(j + t) ? 1 - 0.15 * peak : 0;
+    const active = i === Math.round(j + t);
+    if (el.getAttribute("aria-hidden") !== String(!active))
+      el.setAttribute("aria-hidden", String(!active));
+    el.style.opacity = active ? 1 - 0.15 * peak : 0;
     el.style.transform =
       "translate3d(0," + Math.sin(d * 2 * Math.PI) * height * 0.016 + "px,0)";
   });
@@ -1061,24 +1096,55 @@ function choreograph() {
     $("#turn>.cut").style.opacity = intro;
   }
   $(".runway-index i").style.transform = "scaleX(" + (0.035 + p * 0.965) + ")";
-  const phase =
-    p > 0.87
-      ? "Loop closed"
-      : p > 0.62
-        ? "03   /   Fleece"
-        : p > 0.37
-          ? "02   /   Stripes"
-          : p > 0.12
-            ? "01   /   Denim"
-            : "Scroll to swap ↓";
-  const counter = $(".runway-index span");
-  if (counter.textContent !== phase) counter.textContent = phase;
+  const chapter = Math.round(j + t);
+  if (stage.dataset.chapter !== String(chapter)) {
+    stage.dataset.chapter = chapter;
+    $(".label").setAttribute("aria-hidden", String(chapter !== 0));
+    stage.querySelectorAll(".runway-index button").forEach((btn, i) => {
+      if (i === chapter) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    });
+  }
 }
+// Native scrolling remains continuous. The same five poses also work without motion.
+function showChapter(index) {
+  const cover = $(".cover"),
+    stage = $(".press");
+  manualChapter = index;
+  if (!reduced.matches) {
+    const start =
+      scrollY + cover.getBoundingClientRect().top - $("header").offsetHeight;
+    scrollTo({
+      top: start + ((cover.offsetHeight - stage.clientHeight) * index) / 4,
+      behavior: "instant",
+    });
+  }
+  choreograph();
+  $(".story-caption").textContent =
+    stage.querySelectorAll(".chapter")[index].innerText;
+}
+document.addEventListener("keydown", (e) => {
+  const btn = e.target.closest(".runway-index button");
+  if (!btn || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
+  const i = Number(btn.dataset.id);
+  const next = {
+    ArrowRight: Math.min(4, i + 1),
+    ArrowLeft: Math.max(0, i - 1),
+    Home: 0,
+    End: 4,
+  }[e.key];
+  if (!Number.isInteger(next)) return;
+  e.preventDefault();
+  $(".runway-index")
+    .querySelectorAll("button")
+    [next].focus({ preventScroll: true });
+  showChapter(next);
+});
 let frame;
 addEventListener(
   "scroll",
   () => {
-    if (!frame)
+    if (!frame && !S.who && !reduced.matches)
       frame = requestAnimationFrame(() => {
         frame = 0;
         choreograph();
@@ -1089,6 +1155,7 @@ addEventListener(
 addEventListener("resize", choreograph);
 reduced.addEventListener("change", choreograph);
 // Preserve focus and in-progress forms when another participant acts.
+let flaggedVersion;
 async function checkMembership() {
   if (document.hidden || pending || !S.who || S.demo) return;
   const rev = renderId;
@@ -1098,36 +1165,52 @@ async function checkMembership() {
     if (!latest.version) return accept({});
     if (D.open) return;
     if (latest.version !== S.version) {
-      // During a hold the server decides the outcome. Refresh its votes even
-      // while the member is waiting, without replacing a form or changing holds.
-      if (tab === "Circles" && current()) {
-        const active = document.activeElement;
-        const prior = current().id,
+      // An invited member can receive a hold without initiating it. Only
+      // replace the decision screen for a new reservation, vote or receipt.
+      if (tab === "Circles" && latest.version !== flaggedVersion) {
+        const prior = current()?.id,
           actor = S.who;
         const updated = await request();
         if (rev !== renderId || pending || D.open || tab !== "Circles") return;
         if (!updated.who) return accept({});
         if (updated.who !== actor) return;
-        const same = updated.swaps.some(
-          (r) => r.id === prior && r.status === "held",
-        );
-        const other = updated.swaps.some(
-          (r) => r.id !== prior && r.status === "held",
-        );
-        if (!other) {
+        const next = updated.swaps.find((r) => r.status === "held")?.id;
+        const receipt = updated.swaps[0]?.id !== S.swaps[0]?.id;
+        if (prior || next || receipt) {
+          const active = document.activeElement;
           const step = active?.dataset.step,
             action = active?.dataset.a;
+          const same = next && next === prior;
+          const newlyConfirmed = same
+            ? updated.swaps
+                .find((r) => r.id === next)
+                .yes.filter((name) => !current().yes.includes(name))
+            : [];
+          const selectedStep = $(".dispatch [aria-pressed=true]")?.dataset.step;
+          const inMain = main.contains(active);
           accept(updated);
-          if (same && step !== undefined) {
-            const target = $('[data-step="' + step + '"]');
-            target?.click();
-            target?.focus({ preventScroll: true });
-          } else if (same && ["confirm", "cancel"].includes(action))
-            $('[data-a="' + action + '"]')?.focus({ preventScroll: true });
-          if (!same) say("Circle closed. Check the ownership receipt.");
+          if (same) {
+            if (selectedStep) $('[data-step="' + selectedStep + '"]')?.click();
+            if (step !== undefined)
+              $('[data-step="' + step + '"]')?.focus({ preventScroll: true });
+            else if (["confirm", "cancel", "sync"].includes(action))
+              $('[data-a="' + action + '"]')?.focus({ preventScroll: true });
+            if (newlyConfirmed.length)
+              say(newlyConfirmed.join(", ") + " confirmed the exchange.");
+          } else {
+            // Never move focus onto the confirmation for a different hold.
+            if (inMain) main.focus({ preventScroll: true });
+            if (scrollY > 0) scrollTo({ top: 0, behavior: "instant" });
+            say(
+              next
+                ? "New hold. Review your pieces before confirming."
+                : "Circle closed. Check the ownership receipt.",
+            );
+          }
           return;
         }
       }
+      flaggedVersion = latest.version;
       const refresh = $("[data-a=sync]");
       if (refresh && !refresh.classList.contains("changed")) {
         refresh.classList.add("changed");
@@ -1212,6 +1295,8 @@ document.addEventListener("click", (e) => {
     case "join":
     case "resume":
       return access(a);
+    case "chapter":
+      return showChapter(+id);
     case "next":
     case "prev":
       slide = (slide + (a === "next" ? 1 : 4)) % 5;
@@ -1266,10 +1351,7 @@ document.addEventListener("click", (e) => {
         `<form data-form="policy"><label>My minimum acceptable rating<select name="minimum">${[1, 2, 3, 4, 5].map((n) => '<option value="' + n + '" ' + (S.minimum === n ? "selected" : "") + ">" + n + " / 5</option>").join("")}</select></label><p>Only pieces you have rated at or above this threshold can match. Existing ratings are kept.</p>${S.demo ? "Practice members allow group reservations." : '<label><input type="checkbox" name="batch" ' + (S.batch ? "checked" : "") + "> Allow my offers to enter group reservations. Each person must still confirm.</label>"}<button class="primary">Apply rules</button></form>`,
       );
     case "batch":
-      return show(
-        "Reserve together?",
-        `<p>Hold the recommended set of ${S.groupSizes.length} circles for ${S.count} people for ten minutes. Every participant has allowed group holds. Confirmations and cancellation are separate for each circle.</p>${P("batchGo", "Reserve all " + S.count + " places")}`,
-      );
+      return groupTicket();
     case "batchGo":
       return send({ action: "batch" }, () => go("Circles"));
     case "reserve":

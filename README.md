@@ -22,7 +22,7 @@ Open **http://127.0.0.1:4178**. Choose **Try a three-way swap** for an isolated 
 
 ### A 90-second walkthrough
 
-1. **0–15 s** Scroll through the denim, stripe and fleece handoffs. Start practice. Nobody in this triangle can trade directly with you for that jacket.
+1. **0–15 s** Scroll through the denim, stripe and fleece handoffs or select a chapter. Focus a chapter and use Left, Right, Home or End to jump directly. Start practice. Nobody in this triangle can trade directly with you for that jacket.
 2. **15–30 s** Enter 100 cm as the chest circumference of a jacket you already own. Harbour is 10 cm larger around. Inspect the illustrated style study. It cannot predict fit. Without a configured key no photo is requested.
 3. **30–45 s** Save the jacket at 5/5. Compare two ways of receiving it. Both serve six people across the room, but the route through Leo preserves a minimum rating of 3/5. The route through Nia lowers it to 2/5.
 4. **45–70 s** Open **Compare the room plan** to see why direct-first serves five while the exact plan serves six. Reserve the first circle or reserve both together. Confirm as You, then switch to Maya and Leo in practice. Each member must confirm. Only the last vote transfers all three items.
@@ -38,7 +38,7 @@ Use **three separate browser profiles or containers** on the same computer, all 
 2. Once the guest has joined, refresh the host and repeat for the second guest. Only one unused invitation can be open per room. It lasts 15 minutes. A replacement invalidates the previous one.
 3. Each guest must keep their own room ID, alias and key. Sign out through the profile menu. **Replace key** requires the current key, signs out the other sessions and shows the new key once. There is no lost-key recovery. The first member is the host, including in an existing local room from 2.1.1.
 
-Each member lists one item under Closet. Each then refreshes the Rail and rates the next member’s item, closing the loop. Refresh Circles and make a reservation from one profile. The other two profiles receive a refresh prompt when the room changes. In **Circles**, the reservation button states the ten-minute limit. The active hold shows the deadline countdown, the two garments, and the names of members who have confirmed or are still deciding. While Circles is open, vote updates appear on the next membership check, normally within six seconds. Each member can confirm only their own side. Try cancelling after two confirmations. No ownership changes. Restore the withdrawn rating if needed, reserve again, confirm all three and reload Closet. Completed pieces become private until explicitly relisted.
+Each member lists one item under Closet. Each then refreshes the Rail and rates the next member’s item, closing the loop. Refresh Circles and make a reservation from one profile. Members already on Circles see a new hold at the next check. Other views show a refresh prompt. Finish or dismiss any open dialog first. In **Circles**, the reservation button states the ten-minute limit. The active hold shows the deadline countdown, the two garments, and the names of members who have confirmed or are still deciding. While Circles is open, vote updates appear on the next membership check, normally within six seconds. Each member can confirm only their own side. Try cancelling after two confirmations. No ownership changes. Restore the withdrawn rating if needed, reserve again, confirm all three and reload Closet. Completed pieces become private until explicitly relisted.
 
 The previous one-file illustration demo is preserved via `npm run bundle` → offline.html. It is a separate legacy simulation with local storage and no server. Use **npm start** for the current optimizer, persistent rooms and transactions.
 
@@ -48,13 +48,15 @@ The previous one-file illustration demo is preserved via `npm run bundle` → of
 
 Each member can offer three pieces simultaneously, but only one can trade in a round. Inventory beyond three active pieces stays private until an offer is paused. Editing a custom piece invalidates other members’ ratings for it. The Closet shows a template preview without requesting a photo.
 
-In **Circles → My minimum**, choose a threshold from 1–5. Below-threshold ratings are retained but excluded. Here members can opt into coordinated holds. Under **Compare the room plan**, a member in the selected plan can reserve every recommended circle together if at least two circles exist and every selected member opts in. Practice profiles allow this automatically. The server reserves the entire set in one transaction. Subsequent votes and cancellations are independent per circle.
+In **Circles → My minimum**, choose a threshold from 1–5. Below-threshold ratings are retained but excluded. Here members can opt into coordinated holds. Under **Compare the room plan**, a member in the selected plan can reserve every recommended circle together if at least two circles exist and every selected member opts in. Practice profiles allow this automatically. The server reserves the entire set in one transaction. Before reserving, review your outgoing and incoming pieces, counterparties, rating, circle sizes and deadline. Subsequent votes and cancellations are independent per circle. The projection below a single proposal includes possible follow-on trades. Only the selected circle is held when using the single reservation button.
+
+![A four-member hold within a six-place plan, showing exactly what Ada would exchange](docs/ticket.webp)
 
 ### Safeguards in 3.0
 
 - The browser attaches a session-specific view identifier to protect against stale tabs after another login. The server checks it before processing requests. The cookie authenticates the member. Browser tabs that support BroadcastChannel clear their view on logout. Closing a dialog removes its file input and key fields. Visible local member tabs check room revisions every six seconds and on visibility changes. A revoked session clears private views on the next successful check, including any open dialog. Ordinary room changes prompt a refresh without replacing a form.
 - Each expiry detected by a late vote is saved before the vote is rejected. Another request cannot revive the hold by reading an earlier clock. Cancelling in a shared room defaults to removing the incoming rating so the same exchange cannot immediately be reserved again. Other eligible offers can still match. In practice the rating is retained by default so the rehearsal can be repeated.
-- A stale listing revision or changed actor blocks a try-on request. The server checks the room snapshot at request start and rechecks the revision after the credit preflight. State may still change after processing begins.
+- A stale listing revision or changed actor blocks a try-on request. The server checks the member and revision before each upload and launch. It checks membership before each poll and before returning a result. Revocation cannot recall an upload or undo a submitted job.
 - If the shortest-first and joint methods tie, the room summary says so. For a room with just one qualifying triangle there is no optimizer gain. The comparison also distinguishes an improved minimum or higher total when coverage is tied.
 - A reverse scroll restores the previously selected garment. Controls hand off keyboard focus before becoming inert. The handoff sequence in Circles is interactive. Selecting a garment brings it forward and shows its route. The comparison now shows both scores beside their explanation on wide screens.
 
@@ -97,6 +99,7 @@ The app validates size and file signatures, which cannot establish age, rights o
 
 ```sh
 npm test
+npm run test:clothsy  # optional offline HTTP and provider fixture subset
 npm run benchmark
 npm run sensitivity
 npm run durability
@@ -105,7 +108,7 @@ npm run durability
 - [Optimizer and lifecycle tests](exchange.test.js) compare the solver against an independent permutation oracle in 120 deterministic small graphs and 1,289 forced choices. Also covers four-way exchanges, stale revisions, cancellation, repeated votes, member isolation, key recovery and expiry across two file-backed connections.
 - [HTTP tests](http.test.js) race eight concurrent reservations at the same revision. Exactly one succeeds, seven receive 409. Additional tests check cross-origin rejection, private file isolation, consent, throttling, rejected inputs, unavailable service and bounded polling. All provider fixtures are local.
 
-The release check completed **18 real ten-minute rounds** with 9,504 HTTP requests, including 6,264 revision probes. In the independent mobile journey, two votes expired with all three owners unchanged. A fresh unanimous hold transferred the three garments. See [the verification record](docs/engineering.md#real-deadline-verification).
+The previous release check completed **18 real ten-minute rounds** with 9,504 HTTP requests, including 6,264 revision probes. In the independent mobile journey, two votes expired with all three owners unchanged. A fresh unanimous hold transferred the three garments. See [the verification record](docs/engineering.md#real-deadline-verification).
 
 ### Comparison with a local decision rule
 
@@ -131,12 +134,13 @@ For the optional browser suite, start the server without a provider key in one t
 python -m pip install playwright
 python -m playwright install chromium
 python smoke.py
+python handoff_browser.py
 python cadence.py
 ```
 
 For a separate ten-minute mobile deadline check, run `python hold_browser.py` against the same test server. It keeps two votes pending until real server expiry, verifies all three original owners, then confirms a new hold and verifies the three new owners. Set CAPTURE to an existing directory to save the decision, countdown, waiting, expiry and success screens. No credentials are captured.
 
-The script opens clean browser contexts. The final test run passed all 33 Node cases, three independent ownership checks and the browser consent and recovery scenarios. Axe reported no violations for its WCAG 2.0 and 2.1 A/AA rule tags on sixteen snapshots. Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
+The browser scripts open clean contexts. [The handoff suite](handoff_browser.py) checks all five chapters at six sizes, then uses six authenticated profiles, seven pieces and two disjoint circles. One circle cancels while the other completes. It verifies the directions of all six offers, independent receipts and every closet after reload. [The item-level oracle](alternatives.test.js) checks 3,524 proposed trades across 360 member views, including tie-breaking and the remaining circle sizes. See [the verification notes](docs/engineering.md#reproducing-the-six-person-handoff). Use a throwaway database because it creates practice rooms and fictional listings. Set CHROME to an alternate Chromium executable if needed. Set CAPTURE to an existing screenshot directory. To repeat the accessibility audit, install axe-core 4.14.1 separately and set AXE to the local axe.min.js path. No audit dependency ships in the app.
 
 Chromium at 1440 × 900 and 390 × 900 covers search, filters, measurement comparison, keyboard confirmation, reduced motion, cancellation, reload and final ownership. A second scenario uses three isolated sessions, creates three listings and verifies each resulting closet. Additional profiles test invitation revocation, logout, key replacement, stale private views and return login. The provider failure test intercepts all upload traffic with a fixture and uses a logo as its dummy file. Automated checks cannot establish full WCAG conformance or guarantee real-device behavior.
 
@@ -146,7 +150,7 @@ Chromium at 1440 × 900 and 390 × 900 covers search, filters, measurement compa
 
 ![Mobile exchange sequence](docs/phone.webp)
 
-The [Aplomb project description](https://dribbble.com/shots/27725641-Aplomb-Editorial-Fashion-Ecommerce-Website-Animation) informed the persistent product index and preview. [Exoform](https://dribbble.com/shots/27442966-Exoform-Website-3D-scrolling-animation) informed the connection between scroll position, depth and narrative progression. No reference assets or code were used. The old three-across layout left the garments small on phones. The new sequence starts with an off-axis denim portrait, pushes into a close crop, passes through two individual knits and closes on a layered exchange. Fabric details in the outer margin move at a different speed. The same garment ticket, material colours and cropped silhouettes appear in the live inventory and interactive handoff. A native sticky section uses scroll position without capturing the wheel or touch. Practice and room creation remain immediately reachable. Reduced motion and short screens get a static opening look. The visual study uses original assets and interpretation of the requested product-driven pacing. The referenced mojito clip was unavailable.
+The [Aplomb project description](https://dribbble.com/shots/27725641-Aplomb-Editorial-Fashion-Ecommerce-Website-Animation) informed the persistent product index and preview. [Exoform](https://dribbble.com/shots/27442966-Exoform-Website-3D-scrolling-animation) informed the connection between scroll position, depth and narrative progression. No reference assets or code were used. The old three-across layout left the garments small on phones. The new sequence starts with an off-axis denim portrait, pushes into a close crop, passes through two individual knits and closes on a layered exchange. Fabric details in the outer margin move at a different speed. The same garment ticket, material colours and cropped silhouettes appear in the live inventory and interactive handoff. A native sticky section uses scroll position without capturing the wheel or touch. Practice and room creation remain immediately reachable. Reduced motion and short screens display all five poses as stills selected with the chapter controls. Only the current chapter is exposed to assistive technology. The visual study uses original assets and interpretation of the requested product-driven pacing. The referenced mojito clip was unavailable.
 
 Kun selected the project name and supplied the CycleFashion logo. OpenAI Codex assisted with architecture, code, tests, fixture data, procedural illustrations, art direction and documentation. OpenAI image generation produced the original synthetic garment studies. They depict fictional examples. The logo remains outside the MIT code licence. The screenshots in docs show the current local software. Root-level rack.png and mobile.png preserve the earlier prototype.
 

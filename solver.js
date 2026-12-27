@@ -119,6 +119,7 @@ export function optimize(listings, ratings, viewer, minimum = {}) {
       return {
         ids,
         blocked: r.degree,
+        otherSizes: other.plan.map((loop) => loop.ids.length),
         recommended: optimum.plan.includes(r),
         count: other.count + ids.length,
         points: r.points + other.points,

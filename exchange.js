@@ -558,7 +558,7 @@ export function exchange(file = ":memory:", ttl = 600000) {
       "Hold expired. Review the refreshed exchange.",
     );
     const { room, who, code, now, recovery, invitation, newToken } = result;
-    if (revisionOnly) return { version: room.version, now };
+    if (revisionOnly) return { version: room.version, now, who };
     return {
       recovery,
       invitation,
@@ -569,7 +569,11 @@ export function exchange(file = ":memory:", ttl = 600000) {
   return {
     call,
     events,
-    revision: (token, clock) => call(token, {}, clock, true),
+    revision: (token, clock) => {
+      const { version, now } = call(token, {}, clock, true);
+      return { version, now };
+    },
+    previewSession: (token) => call(token, {}, undefined, true),
     close: () => db.close(),
     leave: (token) =>
       transaction(() => {

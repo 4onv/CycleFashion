@@ -6,6 +6,7 @@ export async function generate(
   send = fetch,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   listing,
+  authorize = () => {},
 ) {
   if (!key) throw Error("Disabled");
   if (form.get("consent") !== "true") throw Error("Consent required");
@@ -26,6 +27,9 @@ export async function generate(
   }
   const signal = AbortSignal.timeout(85000);
   async function call(path, body) {
+    // Recheck locally before each upload, launch and poll. No automatic
+    // retry can bypass revocation after an earlier request.
+    authorize(path);
     signal.throwIfAborted();
     const headers = { Authorization: "Bearer " + key };
     if (path === "tryons") headers["Idempotency-Key"] = randomUUID();
@@ -57,7 +61,13 @@ export async function generate(
       file.type === "image/png" ? "image.png" : "image.jpg",
     );
     const { id } = await call("images", data);
-    if (typeof id !== "string" || !id.trim()) throw Error("Upload failed");
+    if (
+      typeof id !== "string" ||
+      !id.trim() ||
+      id !== id.trim() ||
+      ids.includes(id)
+    )
+      throw Error("Upload failed");
     ids.push(id);
   }
   const { id } = await call(
@@ -90,6 +100,8 @@ export async function generate(
       throw Error("Generation failed");
     if (job.status === "success") {
       if (typeof job.resultUrl !== "string") throw Error("Invalid result");
+      if (!/^https:\/\//i.test(job.resultUrl) || /[\s\\]/.test(job.resultUrl))
+        throw Error("Invalid result");
       const result = new URL(job.resultUrl);
       if (
         result.protocol !== "https:" ||
