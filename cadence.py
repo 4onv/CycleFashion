@@ -9,19 +9,25 @@ with sync_playwright() as pw:
   result=t.evaluate("""async()=>{
     await Promise.all(['rack.webp','jacket.webp','CycleFashion.png'].map(src=>{const i=new Image();i.src=src;return i.decode()}));
     const loaded=performance.now(), frames=[], cover=document.querySelector('.cover'),stage=document.querySelector('.press');
-    const end=cover.offsetTop+cover.clientHeight-stage.clientHeight;
+    const end=cover.clientHeight-stage.clientHeight;
     const run=()=>new Promise(r=>requestAnimationFrame(r));
-    let prev=await run();
+    let prev=await run(), bottom=innerHeight, visible=true;
+    const buttons=stage.querySelectorAll('.cta button');
     for(let i=1;i<=90;i++){
       scrollTo(0, end*i/90);
       const now=await run(); frames.push(now-prev);prev=now;
+      for(const btn of buttons){
+        const box=btn.getBoundingClientRect();
+        bottom=Math.min(bottom, innerHeight-box.bottom);
+        visible=visible && box.x>=0 && box.right<=innerWidth && box.y>=document.querySelector("header").offsetHeight &&
+          btn.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+      }
     }
     await run();
-    return [Math.round(loaded),frames,document.documentElement.scrollWidth, document.querySelector('.credits').getBoundingClientRect().top,
-    Math.max(...[...document.querySelectorAll('.garments>div')].map(n=>n.getBoundingClientRect().bottom))];
+    return [Math.round(loaded),frames,document.documentElement.scrollWidth, bottom,visible];
   }""")
-  load,times,width,y,y2=result
-  print(w,"assets decoded ms",load,"rAF ms median/p95",round(statistics.median(times),1),round(sorted(times)[85],1),"width",width,"label clearance",round(y-y2),flush=True)
-  assert width==w and y>y2
+  load,times,width,bottom,visible=result
+  print(w,"assets decoded ms",load,"rAF ms median/p95",round(statistics.median(times),1),round(sorted(times)[85],1),"width",width,"CTA clearance",round(bottom),flush=True)
+  assert width==w and visible and bottom>=0
   t.close()
  b.close()

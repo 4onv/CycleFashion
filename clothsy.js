@@ -26,6 +26,7 @@ export async function generate(
   }
   const signal = AbortSignal.timeout(85000);
   async function call(path, body) {
+    signal.throwIfAborted();
     const headers = { Authorization: "Bearer " + key };
     if (path === "tryons") headers["Idempotency-Key"] = randomUUID();
     if (typeof body === "string") headers["Content-Type"] = "application/json";
@@ -68,7 +69,8 @@ export async function generate(
       consent: true,
     }),
   );
-  if (typeof id !== "string" || !id.trim()) throw Error("Missing job");
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(id))
+    throw Error("Missing job");
   for (let i = 0; i < 26; i++) {
     await sleep(2500);
     let job;
@@ -76,7 +78,7 @@ export async function generate(
       job = await call("tryons/" + encodeURIComponent(id));
     } catch (e) {
       if (
-        ![429, 503].includes(e.statusCode) ||
+        ![429, 500, 503].includes(e.statusCode) ||
         !(e.retry >= 0 && e.retry <= 10) ||
         signal.aborted
       )
@@ -84,11 +86,17 @@ export async function generate(
       await sleep(e.retry * 1000);
       continue;
     }
-    if (!["pending", "success"].includes(job.status))
+    if (job?.id !== id || !["pending", "success"].includes(job.status))
       throw Error("Generation failed");
     if (job.status === "success") {
+      if (typeof job.resultUrl !== "string") throw Error("Invalid result");
       const result = new URL(job.resultUrl);
-      if (result.protocol !== "https:" || result.username || result.password)
+      if (
+        result.protocol !== "https:" ||
+        result.username ||
+        result.password ||
+        result.port
+      )
         throw Error("Invalid result");
       return job.resultUrl;
     }
@@ -104,6 +112,10 @@ export async function hasCredit(key, send = fetch) {
     redirect: "error",
   });
   if (!r.ok) return false;
-  const { credits } = await r.json();
-  return Number.isInteger(credits) && credits > 0;
+  const { credits, scope } = await r.json();
+  return (
+    ["key", "account"].includes(scope) &&
+    Number.isSafeInteger(credits) &&
+    credits > 0
+  );
 }

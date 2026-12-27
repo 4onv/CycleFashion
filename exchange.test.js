@@ -189,9 +189,22 @@ test("private profile boundaries and key recovery", () => {
   const db = exchange();
   const a = db.call("", { action: "create", name: "A" });
   const code = a.state.code;
-  assert.throws(() => db.call("", { action: "join", name: "__proto__", code }));
-  assert.throws(() => db.call("", { action: "join", name: "a", code }));
-  const b = db.call("", { action: "join", name: "B", code });
+  assert.throws(
+    () => db.call("", { action: "join", name: "X", code }),
+    /Invitation/,
+  );
+  const { invitation } = db.call(a.token, {
+    action: "invite",
+    as: "A",
+    version: a.state.version,
+  });
+  assert.throws(() =>
+    db.call("", { action: "join", name: "__proto__", code: invitation }),
+  );
+  assert.throws(() =>
+    db.call("", { action: "join", name: "a", code: invitation }),
+  );
+  const b = db.call("", { action: "join", name: "B", code: invitation });
   assert.equal(JSON.stringify(b.state).includes(a.recovery), false);
   assert.throws(() => db.call(b.token, { action: "switch", who: "A" }));
   assert.throws(() =>

@@ -37,8 +37,14 @@ function real() {
   const db = exchange();
   const a = db.call("", { action: "create", name: "a" });
   const tok = { a: a.token };
-  for (const name of ["b", "c", "d"])
-    tok[name] = db.call("", { action: "join", code: a.state.code, name }).token;
+  for (const name of ["b", "c", "d"]) {
+    const { invitation } = db.call(tok.a, {
+      action: "invite",
+      as: "a",
+      version: db.call(tok.a).state.version,
+    });
+    tok[name] = db.call("", { action: "join", code: invitation, name }).token;
+  }
   const read = (as) => db.call(tok[as]).state;
   const act = (as, action, extra = {}) =>
     db.call(tok[as], { action, as, version: read(as).version, ...extra }).state;
@@ -82,9 +88,9 @@ test("edit revokes old interest, private overflow and listing limit enforced", (
     read("b").items.some((x) => x.id === 16),
     false,
   );
-  assert.throws(() => act("a", "offer", { id: 16 }));
+  assert.throws(() => act("a", "offer", { id: 16, pause: false }));
   act("a", "offer", { id: 10, pause: true });
-  act("a", "offer", { id: 16 });
+  act("a", "offer", { id: 16, pause: false });
   assert.equal(
     read("b").items.some((x) => x.id === 16),
     true,

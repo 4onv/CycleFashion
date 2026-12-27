@@ -129,6 +129,7 @@ test("Clothsy contract: one authenticated launch, throttled poll, retry, visible
           headers: { "Retry-After": "4" },
         });
       return Response.json({
+        id: "t",
         status: "success",
         resultUrl: "https://example.org/fixture",
       });

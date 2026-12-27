@@ -11,6 +11,8 @@ const tag = (token) =>
         .digest("hex")
         .slice(0, 24)
     : "";
+import { limiter } from "./limits.js";
+const limit = limiter();
 const port = Number(process.env.PORT || 4178),
   key = process.env.CLOTHSY_API_KEY;
 const bank = exchange(process.env.CYCLE_DB || "cycle.sqlite");
@@ -20,6 +22,7 @@ const files = [
   "show.css",
   "CycleFashion.png",
   "art.js",
+  "textile.js",
   "studio.js",
   "rack.webp",
   "jacket.webp",
@@ -47,6 +50,16 @@ createServer(async (req, res) => {
     );
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  const limited = (kind, subject) => {
+    const seconds = limit(kind, subject);
+    if (!seconds) return false;
+    res.setHeader("Retry-After", String(seconds));
+    json(429, {
+      error: "Too many requests. Try again in " + seconds + " seconds.",
+    });
+    return true;
+  };
+  if (req.url.startsWith("/api/") && limited("total")) return;
   const binding = req.headers["x-cycle-view"];
   if (binding !== undefined && binding !== tag(token))
     return json(412, {
@@ -56,6 +69,7 @@ createServer(async (req, res) => {
     if (req.method === "POST") {
       if (req.headers.origin !== "http://" + host)
         return json(403, { error: "Local only" });
+      if (limited("write", tag(token))) return;
       const image = req.url === "/api/try";
       if (!(Number(req.headers["content-length"]) <= (image ? 8100000 : 4096)))
         return json(413, { error: "Size limit" });
@@ -66,16 +80,27 @@ createServer(async (req, res) => {
         duplex: "half",
       });
       if (req.url === "/api/credits") {
-        bank.call(token);
+        bank.revision(token);
+        if (limited("credits", tag(token))) return;
         return json(200, { ready: await hasCredit(key).catch(() => false) });
       }
       if (image) {
-        const { state } = bank.call(token);
+        if (limited("try", tag(token))) return;
+        bank.revision(token);
         if (!key || busy)
           return json(503, { error: "Provider unavailable or busy." });
+        if (limited("provider")) return;
         busy = true;
         try {
           const form = await request.formData();
+          const { state } = bank.call(token);
+          if (
+            ["person", "garment", "consent", "id", "version", "as"].some(
+              (k) => form.getAll(k).length !== 1,
+            ) ||
+            !/^(0|[1-9]\d*)$/.test(form.get("id"))
+          )
+            return json(400, { error: "Missing or ambiguous preview fields." });
           if (
             form.get("version") !== String(state.version) ||
             form.get("as") !== state.who
@@ -91,6 +116,10 @@ createServer(async (req, res) => {
           if (!(await hasCredit(key).catch(() => false)))
             return json(503, {
               error: "No credit confirmed. No image sent to Clothsy.",
+            });
+          if (bank.revision(token).version !== state.version)
+            return json(409, {
+              error: "Room changed before upload. No photo sent to Clothsy.",
             });
           const url = await generate(form, key, fetch, undefined, {
             name: x.style,
@@ -115,6 +144,13 @@ createServer(async (req, res) => {
       }
       if (req.url !== "/api/room") return json(404, { error: "Missing" });
       const body = await request.json();
+      if (!body || Array.isArray(body) || typeof body !== "object")
+        return json(400, { error: "Use a room request." });
+      if (
+        ["demo", "create", "join", "resume"].includes(body.action) &&
+        limited("start")
+      )
+        return;
       if (body.action === "leave") {
         bank.leave(token);
         cookie("", 0);
@@ -126,8 +162,17 @@ createServer(async (req, res) => {
         ...result.state,
         viewTag: tag(result.token || token),
         recovery: result.recovery,
+        invitation: result.invitation,
         live: !!key,
       });
+    }
+    if (req.url.startsWith("/api/")) {
+      if (req.method !== "GET")
+        return json(405, { error: "Method not allowed." });
+      if (limited("read", tag(token))) return;
+      if (req.url === "/api/events")
+        return json(200, { events: bank.events(token) });
+      if (req.url === "/api/revision") return json(200, bank.revision(token));
     }
     if (req.url === "/api/room") {
       if (!token) return json(200, {});

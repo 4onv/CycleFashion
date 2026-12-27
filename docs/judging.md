@@ -10,7 +10,7 @@ You want Maya’s jacket. Maya wants Leo’s knit. Leo wants your hoodie. Nobody
 
 Built for campus clothing exchanges of up to twelve members, the app lets people describe garments without posting personal photos, compare measurements, set minimum ratings and see how each proposed swap affects the group. An exact optimizer fits compatible two-, three- and four-person circles together. It maximizes participation, then the weakest accepted rating, then the total score. A coordinated hold reserves every selected circle in one transaction. Each circle transfers ownership only with unanimous consent.
 
-In 180 simulated rooms, the optimizer matched 780 participant places against 585 for a direct-first baseline, a 33.3% relative increase. An independent exhaustive search agreed on the objective in every room. Actual reuse and avoided purchases remain unmeasured.
+In 180 simulated rooms, the optimizer matched 780 participant places against 585 for a direct-first baseline, a 33.3% relative increase. An independent exhaustive search agreed on the objective in every room. A separate paired sensitivity test found gains ranging from 5.8% to 32.5% as rating availability varied. The coverage objective can reduce the weakest rating within members’ limits. Actual reuse and avoided purchases remain unmeasured.
 
 The application uses browser JavaScript, CSS, Node.js and SQLite. Its server-side Clothsy adapter is designed to preview a chosen item before the member rates it. Provider behavior has been tested with local fixtures. The rehearsal uses an illustrated silhouette and shows the offline status. An authorized live generation is still required.
 
@@ -20,6 +20,9 @@ The application uses browser JavaScript, CSS, Node.js and SQLite. Its server-sid
 2. Enter 100 cm for a reference jacket. Inspect the illustration, then rate Harbour 5/5. The Leo route protects a 3/5 floor. The alternative through Nia drops it to 2/5.
 3. Compare the room plan. Direct-first serves five at a 4/5 minimum. The joint plan serves six at 3/5. Coverage takes priority within each member’s minimum. Reserve both circles, confirm as You, Maya and Leo in practice and inspect the new closets. The second circle stays independent.
 4. Run `npm test` and `npm run benchmark`. The seeded comparison uses 4–6 owners, 1–3 offers each, 60% independent rating probability for other owners’ items, integer ratings 1–5 and personal floors 1–4. Seed 24680 fixes the sample. Greedy takes the shortest loops first, then higher minimum and sum. The relative change is (780 − 585) / 585. This is a comparison to one baseline on simulated preferences.
+
+5. For separate memberships, use three browser profiles on one computer. The host creates a room and generates a fresh single-use invitation for each guest. Save the private credentials off camera. Add three template-based garments and rate them cyclically. Each profile can confirm its own part. After the last vote, refresh the closets and compare the short receipt in History with the private activity log.
+6. Run `npm run sensitivity` and `npm run durability` for the paired density comparison and a two-process reservation race across a real SQLite file. [See the experimental setup and limits](engineering.md).
 
 ## Sponsor readiness
 

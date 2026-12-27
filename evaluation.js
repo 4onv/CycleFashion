@@ -3,11 +3,13 @@ import { optimize } from "./solver.js";
 
 // Deliberately no masks, edge contraction or cycle packing:
 // assign each person one specific garment (or nothing), then trace ownership.
-function oracle(owners, items, ratings, min) {
+export function oracle(owners, items, ratings, min) {
   const selected = new Map(),
     donors = new Set(),
     loops = new Map();
-  let score = [0, 0, 0];
+  let score = [0, 0, 0],
+    bySum = score,
+    byFloor = score;
   function search(i) {
     if (i === owners.length) {
       for (const person of selected.keys()) {
@@ -27,6 +29,15 @@ function oracle(owners, items, ratings, min) {
           points.reduce((x, y) => x + y),
         ];
         if (better(next, score)) score = next;
+        if (better([next[2], next[0], next[1]], [bySum[2], bySum[0], bySum[1]]))
+          bySum = next;
+        if (
+          better(
+            [next[1], next[0], next[2]],
+            [byFloor[1], byFloor[0], byFloor[2]],
+          )
+        )
+          byFloor = next;
         // A permutation containing exactly one cycle gives one conflict vertex.
         const start = [...selected.keys()].sort()[0],
           p = [];
@@ -61,7 +72,7 @@ function oracle(owners, items, ratings, min) {
   for (let i = 0; i < all.length; i++)
     for (let j = 0; j < i; j++)
       if (all[i].some((x) => all[j].includes(x))) conflicts++;
-  return { score, conflicts, n: all.length };
+  return { score, bySum, byFloor, conflicts, n: all.length };
 }
 const better = ([a, b, c], [x, y, z]) =>
   a > x || (a === x && (b > y || (b === y && c > z)));
